@@ -5,10 +5,30 @@ from .kernel_jb_base import asm
 
 class KernelJBPatchDounmountMixin:
     def patch_dounmount(self):
+        mode = getattr(self, "jb_mode_mnt", "dynamic")
+        ok = False
+        if mode in ("upstream", "both"):
+            ok = self._patch_dounmount_upstream() or ok
+        if mode in ("dynamic", "both"):
+            ok = self._patch_dounmount_dynamic() or ok
+        return ok
+
+    def _patch_dounmount_upstream(self):
+        self._log("\n[JB] _dounmount: upstream fixed-site strategy")
+        nop_patch = asm("nop")
+        self._assert_patch_decode(nop_patch, "nop")
+        return self._emit_fixed_site(
+            0x00CA8134,
+            nop_patch,
+            "NOP [_dounmount upstream MAC check]",
+            expect_mnemonic="bl",
+        )
+
+    def _patch_dounmount_dynamic(self):
         """NOP a MAC check in _dounmount (strict matching only).
         Pattern: mov w1,#0; mov x2,#0; bl TARGET (MAC policy check pattern).
         """
-        self._log("\n[JB] _dounmount: strict MAC check NOP")
+        self._log("\n[JB] _dounmount: dynamic strict MAC check NOP")
 
         # Try symbol first
         foff = self._resolve_symbol("_dounmount")
@@ -40,6 +60,20 @@ class KernelJBPatchDounmountMixin:
 
         self._log("  [-] patch site not found (unsafe fallback disabled)")
         return False
+
+    def _emit_fixed_site(self, off, patch_bytes, desc, expect_mnemonic=None):
+        d = self._disas_at(off)
+        if not d:
+            self._log(f"  [-] upstream site decode failed at 0x{off:X}")
+            return False
+        if expect_mnemonic and d[0].mnemonic != expect_mnemonic:
+            self._log(
+                f"  [-] upstream site mismatch at 0x{off:X}: "
+                f"expected {expect_mnemonic}, got {d[0].mnemonic}"
+            )
+            return False
+        self.emit(off, patch_bytes, desc)
+        return True
 
     def _find_mac_check_bl(self, start, end):
         """Find mov w1,#0; mov x2,#0; bl TARGET pattern. Returns BL offset or None."""

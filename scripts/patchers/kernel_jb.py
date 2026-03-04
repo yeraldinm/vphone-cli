@@ -1,6 +1,7 @@
 """kernel_jb.py — Jailbreak extension patcher for iOS kernelcache."""
 
 import time
+import os
 
 from .kernel_jb_base import KernelJBPatcherBase
 from .kernel_jb_patch_amfi_trustcache import KernelJBPatchAmfiTrustcacheMixin
@@ -57,6 +58,7 @@ class KernelJBPatcher(
     KernelJBPatcherBase,
 ):
     _TIMING_LOG_MIN_SECONDS = 10.0
+    _AB_MODE_ALLOWED = {"dynamic", "upstream", "both"}
 
     _GROUP_AB_METHODS = (
         "patch_amfi_cdhash_in_trustcache",      # A1
@@ -90,6 +92,22 @@ class KernelJBPatcher(
     def __init__(self, data, verbose=False):
         super().__init__(data, verbose)
         self.patch_timings = []
+        self.jb_mode_mnt = self._read_ab_mode("VPHONE_JB_MNT_MODE")
+        self.jb_mode_b13 = self._read_ab_mode("VPHONE_JB_B13_MODE")
+        self.jb_mode_b14 = self._read_ab_mode("VPHONE_JB_B14_MODE")
+        self.jb_mode_b19 = self._read_ab_mode("VPHONE_JB_B19_MODE")
+
+    def _read_ab_mode(self, env_name):
+        raw = os.environ.get(env_name, "").strip().lower()
+        if not raw:
+            return "dynamic"
+        if raw in self._AB_MODE_ALLOWED:
+            return raw
+        print(
+            f"  [!] invalid {env_name}={raw!r}, "
+            "fallback to 'dynamic' (allowed: dynamic/upstream/both)"
+        )
+        return "dynamic"
 
     def _run_patch_method_timed(self, method_name):
         before = len(self.patches)
@@ -126,6 +144,23 @@ class KernelJBPatcher(
     def find_all(self):
         self._reset_patch_state()
         self.patch_timings = []
+
+        if any(
+            mode != "dynamic"
+            for mode in (
+                self.jb_mode_mnt,
+                self.jb_mode_b13,
+                self.jb_mode_b14,
+                self.jb_mode_b19,
+            )
+        ):
+            print(
+                "  [JB-AB] modes: "
+                f"MNT={self.jb_mode_mnt}, "
+                f"B13={self.jb_mode_b13}, "
+                f"B14={self.jb_mode_b14}, "
+                f"B19={self.jb_mode_b19}"
+            )
 
         self._run_methods(self._GROUP_AB_METHODS)
         self._run_methods(self._GROUP_C_METHODS)

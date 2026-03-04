@@ -231,18 +231,62 @@ Record per run:
 
 ---
 
-## 4) Practical note
+## 4) Reproducible Runtime Knobs (implemented)
+
+As of 2026-03-05, `scripts/patchers/kernel_jb.py` supports explicit A/B mode
+selection via environment variables (default is `dynamic` for all):
+
+- `VPHONE_JB_MNT_MODE=dynamic|upstream|both`
+  - `dynamic`: B11/B12 current dynamic sites (`0xCA4EAC`, `0xCA81FC`)
+  - `upstream`: B11/B12 upstream fixed sites (`0xCA5D54`, `0xCA5D88`, `0xCA8134`)
+  - `both`: apply both dynamic and upstream sites
+- `VPHONE_JB_B19_MODE=dynamic|upstream|both`
+  - `dynamic`: `0x1362090`
+  - `upstream`: `0x128B598`
+  - `both`: both sites
+- `VPHONE_JB_B13_MODE=dynamic|upstream|both`
+  - `dynamic`: current strict dynamic locator result
+  - `upstream`: fixed site `0xF6D95C`
+  - `both`: both styles
+- `VPHONE_JB_B14_MODE=dynamic|upstream|both`
+  - `dynamic`: current strict dynamic locator result (branch strategy)
+  - `upstream`: fixed sites `0xFA7024`, `0xFA702C` (2x NOP strategy)
+  - `both`: both styles
+
+Fixed-site safety rule:
+
+- Upstream fixed-site modes are strict/fail-closed and are intended for clean
+  `kernelcache.research.vphone600` (`iPhone17,3_26.1_23B85_Restore`) inputs.
+- If the kernel layout or current patch state differs, fixed-site checks can
+  reject patch emission by design.
+
+Example runs:
+
+```bash
+# B14 upstream-only A run
+VPHONE_JB_B14_MODE=upstream BASE_PATCH=jb make testing_exec
+
+# B13 upstream-only A run
+VPHONE_JB_B13_MODE=upstream BASE_PATCH=jb make testing_exec
+
+# B19-B + MNT-A combination from the 3x3 matrix
+VPHONE_JB_B19_MODE=dynamic VPHONE_JB_MNT_MODE=upstream BASE_PATCH=jb make testing_exec
+```
+
+---
+
+## 5) Practical note
 
 Do not mix incremental patching across already-patched binaries when comparing these modes.
 Always regenerate from clean baseline before each combination, otherwise branch-site interactions can mask true causality.
 
 ---
 
-## 5) Additional non-equivalent points (beyond B19/B11/B12)
+## 6) Additional non-equivalent points (beyond B19/B11/B12)
 
 This section answers "还有没有别的不一样的" with boot-impact-focused mismatches.
 
-### 5.1 B13 `_bsd_init auth` is not the same logical site
+### 6.1 B13 `_bsd_init auth` is not the same logical site
 
 #### Trigger points
 
@@ -281,7 +325,7 @@ cas_release(lock, x2, 0);
 - This is a strong false-equivalence signal.
 - If this patch is intended as `_bsd_init` auth bypass, current dynamic hit should be treated as suspect.
 
-### 5.2 B14 `_spawn_validate_persona` strategy changed from 2xNOP to forced branch
+### 6.2 B14 `_spawn_validate_persona` strategy changed from 2xNOP to forced branch
 
 #### Trigger points
 
@@ -310,7 +354,7 @@ And same function calls:
 
 Your panic signature previously mapped into this call chain, so this mismatch is high-priority for 100% CPU / hang triage.
 
-### 5.3 B9 `_vm_fault_enter_prepare` does not hit the same function
+### 6.3 B9 `_vm_fault_enter_prepare` does not hit the same function
 
 #### Trigger points
 
@@ -335,7 +379,7 @@ if (w25 == 3) w21 = 2; else w21 = w25;   // csel
 
 These are structurally unrelated.
 
-### 5.4 B10 `_vm_map_protect` site differs in same large function
+### 6.4 B10 `_vm_map_protect` site differs in same large function
 
 #### Trigger points
 
@@ -360,7 +404,7 @@ perm = cond ? perm_a : perm_b;   // csel
 
 Even in the same function, these are not equivalent branch gates.
 
-### 5.5 B15 `_task_for_pid` and B17 shared-region are also shifted
+### 6.5 B15 `_task_for_pid` and B17 shared-region are also shifted
 
 #### Trigger points
 
@@ -377,7 +421,7 @@ Even in the same function, these are not equivalent branch gates.
 
 ---
 
-## 6) Practical triage order for 100% virtualization CPU
+## 7) Practical triage order for 100% virtualization CPU
 
 Given current evidence, prioritize:
 
@@ -389,7 +433,7 @@ Reason: B14 path contains a known tight spin construct and directly calls the fu
 
 ---
 
-## 7) Normal boot baseline signature (for pass/fail triage)
+## 8) Normal boot baseline signature (for pass/fail triage)
 
 Use the following runtime markers as "normal startup reached restore-ready stage" baseline:
 

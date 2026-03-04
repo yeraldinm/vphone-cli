@@ -12,11 +12,29 @@ class KernelJBPatchBsdInitAuthMixin:
     _CBZ_X0_VAL = 0x34000000
 
     def patch_bsd_init_auth(self):
+        mode = getattr(self, "jb_mode_b13", "dynamic")
+        ok = False
+        if mode in ("upstream", "both"):
+            ok = self._patch_bsd_init_auth_upstream() or ok
+        if mode in ("dynamic", "both"):
+            ok = self._patch_bsd_init_auth_dynamic() or ok
+        return ok
+
+    def _patch_bsd_init_auth_upstream(self):
+        self._log("\n[JB] _bsd_init: upstream fixed-site strategy")
+        return self._emit_fixed_site(
+            0x00F6D95C,
+            MOV_X0_0,
+            "mov x0,#0 [_bsd_init upstream auth]",
+            expect_mnemonic="bl",
+        )
+
+    def _patch_bsd_init_auth_dynamic(self):
         """Bypass rootvp authentication check in _bsd_init.
         Pattern: ldr x0, [xN, #0x2b8]; cbz x0, ...; bl AUTH_FUNC
         Replace the BL with mov x0, #0.
         """
-        self._log("\n[JB] _bsd_init: mov x0,#0 (auth bypass)")
+        self._log("\n[JB] _bsd_init: dynamic auth-bypass strategy")
 
         # Try symbol first
         foff = self._resolve_symbol("_bsd_init")
@@ -128,6 +146,20 @@ class KernelJBPatchBsdInitAuthMixin:
         if len(same) > 1:
             return None
         return best_off
+
+    def _emit_fixed_site(self, off, patch_bytes, desc, expect_mnemonic=None):
+        d = self._disas_at(off)
+        if not d:
+            self._log(f"  [-] upstream site decode failed at 0x{off:X}")
+            return False
+        if expect_mnemonic and d[0].mnemonic != expect_mnemonic:
+            self._log(
+                f"  [-] upstream site mismatch at 0x{off:X}: "
+                f"expected {expect_mnemonic}, got {d[0].mnemonic}"
+            )
+            return False
+        self.emit(off, patch_bytes, desc)
+        return True
 
     def _func_for_rootvp_anchor(self):
         needle = b"rootvp not authenticated after mounting @%s:%d"

@@ -278,6 +278,23 @@ with capstone semantic matching and keystone-generated patch bytes only:
 - Runtime dispatch status: `KernelJBPatcher.find_all()` now enables the full A1-C24
   set (including A2/C23/C24), so JB patch application matches the documented 34
   JB-only kernel patches.
+- Boot-hang A/B controls (2026-03-05): high-risk non-equivalent deltas can be
+  switched at runtime without source edits:
+  - `VPHONE_JB_MNT_MODE=dynamic|upstream|both` (B11/B12)
+  - `VPHONE_JB_B13_MODE=dynamic|upstream|both`
+  - `VPHONE_JB_B14_MODE=dynamic|upstream|both`
+  - `VPHONE_JB_B19_MODE=dynamic|upstream|both`
+  - default is `dynamic` for all four controls.
+  - upstream fixed sites:
+    - B11/B12: `0xCA5D54`, `0xCA5D88`, `0xCA8134`
+    - B13: `0xF6D95C`
+    - B14: `0xFA7024`, `0xFA702C`
+    - B19: `0x128B598`
+  - dynamic reference sites:
+    - B11/B12: `0xCA4EAC`, `0xCA81FC`
+    - B19: `0x1362090`
+  - fixed modes are strict and fail-closed on instruction mismatch; use with
+    clean `kernelcache.research.vphone600` baseline for triage runs.
 
 **Group A: Core patches**
 

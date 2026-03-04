@@ -5,11 +5,36 @@ from .kernel_jb_base import ARM64_OP_IMM, NOP
 
 class KernelJBPatchSpawnPersonaMixin:
     def patch_spawn_validate_persona(self):
+        mode = getattr(self, "jb_mode_b14", "dynamic")
+        ok = False
+        if mode in ("upstream", "both"):
+            ok = self._patch_spawn_validate_persona_upstream() or ok
+        if mode in ("dynamic", "both"):
+            ok = self._patch_spawn_validate_persona_dynamic() or ok
+        return ok
+
+    def _patch_spawn_validate_persona_upstream(self):
+        self._log("\n[JB] _spawn_validate_persona: upstream fixed-site strategy")
+        p1 = self._emit_fixed_site(
+            0x00FA7024,
+            NOP,
+            "NOP [_spawn_validate_persona upstream site A]",
+            expect_mnemonic="ldr",
+        )
+        p2 = self._emit_fixed_site(
+            0x00FA702C,
+            NOP,
+            "NOP [_spawn_validate_persona upstream site B]",
+            expect_mnemonic="tbnz",
+        )
+        return p1 and p2
+
+    def _patch_spawn_validate_persona_dynamic(self):
         """NOP persona validation: LDR + TBNZ sites.
         Pattern: ldr wN, [xN, #0x600] (unique struct offset) followed by
         cbz wN then tbnz wN, #1 — NOP both the LDR and the TBNZ.
         """
-        self._log("\n[JB] _spawn_validate_persona: NOP (2 sites)")
+        self._log("\n[JB] _spawn_validate_persona: dynamic strategy")
 
         # Try symbol first
         foff = self._resolve_symbol("_spawn_validate_persona")
@@ -50,6 +75,20 @@ class KernelJBPatchSpawnPersonaMixin:
 
         self._log("  [-] pattern not found in spawn anchor (fail-closed)")
         return False
+
+    def _emit_fixed_site(self, off, patch_bytes, desc, expect_mnemonic=None):
+        d = self._disas_at(off)
+        if not d:
+            self._log(f"  [-] upstream site decode failed at 0x{off:X}")
+            return False
+        if expect_mnemonic and d[0].mnemonic != expect_mnemonic:
+            self._log(
+                f"  [-] upstream site mismatch at 0x{off:X}: "
+                f"expected {expect_mnemonic}, got {d[0].mnemonic}"
+            )
+            return False
+        self.emit(off, patch_bytes, desc)
+        return True
 
     def _find_persona_pattern(self, start, end):
         """Find ldr wN,[xN,#0x600] + tbnz wN,#1 pattern. Returns (ldr_off, tbnz_off)."""
