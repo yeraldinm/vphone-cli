@@ -46,7 +46,6 @@ WATCH_LOG="$VM_ABS_DIR/testing_exec_watch_${RUN_TS}.log"
 touch "$BOOT_LOG" "$WATCH_LOG"
 
 BOOT_PID=""
-TAIL_PID=""
 
 log_watch() {
   local ts="$1"
@@ -63,10 +62,6 @@ dump_boot_tail() {
 }
 
 cleanup() {
-  if [[ -n "${TAIL_PID:-}" ]]; then
-    kill "$TAIL_PID" 2>/dev/null || true
-    wait "$TAIL_PID" 2>/dev/null || true
-  fi
   if [[ -n "${BOOT_PID:-}" ]]; then
     kill "$BOOT_PID" 2>/dev/null || true
   fi
@@ -93,9 +88,6 @@ SEND_PID=$!
 echo "[testing_exec] boot_dfu..."
 log_watch "$(date '+%Y-%m-%d %H:%M:%S')" \
   "start boot_dfu, inactivity timeout=${WATCH_TIMEOUT_SECONDS}s, boot_log=$BOOT_LOG"
-
-tail -n +1 -f "$BOOT_LOG" &
-TAIL_PID=$!
 
 make boot_dfu VM_DIR="$VM_DIR" >>"$BOOT_LOG" 2>&1 &
 BOOT_PID=$!
