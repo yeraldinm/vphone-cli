@@ -45,6 +45,7 @@ TEMP_DIR = "testing_ramdisk_temp"
 # IM4P fourccs for restore mode
 TXM_FOURCC = "trxm"
 KERNEL_FOURCC = "rkrn"
+SUDO_PASSWORD = os.environ.get("VPHONE_SUDO_PASSWORD", "alpine")
 
 
 # ══════════════════════════════════════════════════════════════════
@@ -112,6 +113,19 @@ def create_im4p_uncompressed(raw_data, fourcc, description, output_path):
     )
     with open(output_path, "wb") as f:
         f.write(new_im4p.output())
+
+
+def run_sudo(cmd, **kwargs):
+    """Run sudo command non-interactively using VPHONE_SUDO_PASSWORD."""
+    if SUDO_PASSWORD:
+        return subprocess.run(
+            ["sudo", "-S", *cmd],
+            input=f"{SUDO_PASSWORD}\n",
+            text=True,
+            check=True,
+            **kwargs,
+        )
+    return subprocess.run(["sudo", *cmd], check=True, **kwargs)
 
 
 # ══════════════════════════════════════════════════════════════════
@@ -311,10 +325,16 @@ def main():
     mountpoint = os.path.join(vm_dir, "testing_ramdisk_mnt")
     os.makedirs(mountpoint, exist_ok=True)
     try:
-        subprocess.run(
-            ["sudo", "hdiutil", "attach", "-mountpoint", mountpoint,
-             ramdisk_raw, "-owners", "off"],
-            check=True,
+        run_sudo(
+            [
+                "hdiutil",
+                "attach",
+                "-mountpoint",
+                mountpoint,
+                ramdisk_raw,
+                "-owners",
+                "off",
+            ]
         )
 
         print("  Building trustcache from base ramdisk...")
@@ -329,8 +349,9 @@ def main():
         sign_img4(tc_im4p, os.path.join(output_dir, "trustcache.img4"), im4m_path)
         print(f"  [+] trustcache.img4")
     finally:
-        subprocess.run(
-            ["sudo", "hdiutil", "detach", "-force", mountpoint], capture_output=True
+        run_sudo(
+            ["hdiutil", "detach", "-force", mountpoint],
+            capture_output=True,
         )
 
     # Sign base ramdisk as-is

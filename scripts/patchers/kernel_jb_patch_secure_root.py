@@ -5,31 +5,11 @@ from .kernel_jb_base import ARM64_OP_IMM, asm
 
 class KernelJBPatchSecureRootMixin:
     def patch_io_secure_bsd_root(self):
-        mode = getattr(self, "jb_mode_b19", "dynamic")
-        ok = False
-        if mode in ("upstream", "both"):
-            ok = self._patch_io_secure_bsd_root_upstream() or ok
-        if mode in ("dynamic", "both"):
-            ok = self._patch_io_secure_bsd_root_dynamic() or ok
-        return ok
-
-    def _patch_io_secure_bsd_root_upstream(self):
-        self._log("\n[JB] _IOSecureBSDRoot: upstream fixed-site strategy")
-        off = 0x0128B598
-        target = 0x0128B5BC
-        return self._emit_fixed_branch_site(
-            off,
-            target,
-            "b #0x24 [_IOSecureBSDRoot upstream]",
-            expect_mnemonic="b.ne",
-        )
-
-    def _patch_io_secure_bsd_root_dynamic(self):
         """Skip security check in _IOSecureBSDRoot.
         Prefer symbol. On stripped kernels, resolve a function that references both
         "SecureRoot" and "SecureRootName" and patch a strict policy branch site.
         """
-        self._log("\n[JB] _IOSecureBSDRoot: dynamic strategy")
+        self._log("\n[JB] _IOSecureBSDRoot: skip check")
 
         # Try symbol first
         foff = self._resolve_symbol("_IOSecureBSDRoot")
@@ -48,24 +28,6 @@ class KernelJBPatchSecureRootMixin:
         off, target = site
         b_bytes = self._compile_branch_checked(off, target)
         self.emit(off, b_bytes, f"b #0x{target - off:X} [_IOSecureBSDRoot]")
-        return True
-
-    def _emit_fixed_branch_site(
-        self, off, target, desc, expect_mnemonic=None
-    ):
-        d = self._disas_at(off)
-        if not d:
-            self._log(f"  [-] upstream site decode failed at 0x{off:X}")
-            return False
-        if expect_mnemonic and d[0].mnemonic != expect_mnemonic:
-            self._log(
-                f"  [-] upstream site mismatch at 0x{off:X}: "
-                f"expected {expect_mnemonic}, got {d[0].mnemonic}"
-            )
-            return False
-
-        b_bytes = self._compile_branch_checked(off, target)
-        self.emit(off, b_bytes, desc)
         return True
 
     def _find_secure_root_function(self):

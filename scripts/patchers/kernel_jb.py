@@ -1,7 +1,6 @@
 """kernel_jb.py — Jailbreak extension patcher for iOS kernelcache."""
 
 import time
-import os
 
 from .kernel_jb_base import KernelJBPatcherBase
 from .kernel_jb_patch_amfi_trustcache import KernelJBPatchAmfiTrustcacheMixin
@@ -58,7 +57,6 @@ class KernelJBPatcher(
     KernelJBPatcherBase,
 ):
     _TIMING_LOG_MIN_SECONDS = 10.0
-    _AB_MODE_ALLOWED = {"dynamic", "upstream", "both"}
 
     _GROUP_AB_METHODS = (
         "patch_amfi_cdhash_in_trustcache",      # A1
@@ -69,45 +67,12 @@ class KernelJBPatcher(
         "patch_proc_security_policy",           # B6
         "patch_proc_pidinfo",                   # B7
         "patch_convert_port_to_map",            # B8
-        "patch_vm_fault_enter_prepare",         # B9
-        "patch_vm_map_protect",                 # B10
-        "patch_mac_mount",                      # B11
-        "patch_dounmount",                      # B12
-        "patch_bsd_init_auth",                  # B13
-        "patch_spawn_validate_persona",         # B14
-        "patch_task_for_pid",                   # B15
-        "patch_load_dylinker",                  # B16
-        "patch_shared_region_map",              # B17
-        "patch_nvram_verify_permission",        # B18
-        "patch_io_secure_bsd_root",             # B19
-        "patch_thid_should_crash",              # B20
     )
-    _GROUP_C_METHODS = (
-        "patch_cred_label_update_execve",       # C21
-        # "patch_syscallmask_apply_to_proc",    # C22 (temporarily skipped on current fw)
-        "patch_hook_cred_label_update_execve",  # C23
-        "patch_kcall10",                        # C24
-    )
+    _GROUP_C_METHODS = ()
 
     def __init__(self, data, verbose=False):
         super().__init__(data, verbose)
         self.patch_timings = []
-        self.jb_mode_mnt = self._read_ab_mode("VPHONE_JB_MNT_MODE")
-        self.jb_mode_b13 = self._read_ab_mode("VPHONE_JB_B13_MODE")
-        self.jb_mode_b14 = self._read_ab_mode("VPHONE_JB_B14_MODE")
-        self.jb_mode_b19 = self._read_ab_mode("VPHONE_JB_B19_MODE")
-
-    def _read_ab_mode(self, env_name):
-        raw = os.environ.get(env_name, "").strip().lower()
-        if not raw:
-            return "dynamic"
-        if raw in self._AB_MODE_ALLOWED:
-            return raw
-        print(
-            f"  [!] invalid {env_name}={raw!r}, "
-            "fallback to 'dynamic' (allowed: dynamic/upstream/both)"
-        )
-        return "dynamic"
 
     def _run_patch_method_timed(self, method_name):
         before = len(self.patches)
@@ -144,23 +109,6 @@ class KernelJBPatcher(
     def find_all(self):
         self._reset_patch_state()
         self.patch_timings = []
-
-        if any(
-            mode != "dynamic"
-            for mode in (
-                self.jb_mode_mnt,
-                self.jb_mode_b13,
-                self.jb_mode_b14,
-                self.jb_mode_b19,
-            )
-        ):
-            print(
-                "  [JB-AB] modes: "
-                f"MNT={self.jb_mode_mnt}, "
-                f"B13={self.jb_mode_b13}, "
-                f"B14={self.jb_mode_b14}, "
-                f"B19={self.jb_mode_b19}"
-            )
 
         self._run_methods(self._GROUP_AB_METHODS)
         self._run_methods(self._GROUP_C_METHODS)

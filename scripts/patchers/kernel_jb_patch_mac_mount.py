@@ -5,36 +5,6 @@ from .kernel_jb_base import ARM64_OP_IMM, asm
 
 class KernelJBPatchMacMountMixin:
     def patch_mac_mount(self):
-        mode = getattr(self, "jb_mode_mnt", "dynamic")
-        ok = False
-        if mode in ("upstream", "both"):
-            ok = self._patch_mac_mount_upstream() or ok
-        if mode in ("dynamic", "both"):
-            ok = self._patch_mac_mount_dynamic() or ok
-        return ok
-
-    def _patch_mac_mount_upstream(self):
-        self._log("\n[JB] ___mac_mount: upstream fixed-site strategy")
-        nop_patch = asm("nop")
-        mov_x8_xzr = asm("mov x8, xzr")
-        self._assert_patch_decode(nop_patch, "nop")
-        self._assert_patch_decode(mov_x8_xzr, "mov", "x8, xzr")
-
-        p1 = self._emit_fixed_site(
-            0x00CA5D54,
-            nop_patch,
-            "NOP [___mac_mount upstream tbnz gate]",
-            expect_mnemonic="tbnz",
-        )
-        p2 = self._emit_fixed_site(
-            0x00CA5D88,
-            mov_x8_xzr,
-            "mov x8,xzr [___mac_mount upstream ldrb override]",
-            expect_mnemonic="ldrb",
-        )
-        return p1 and p2
-
-    def _patch_mac_mount_dynamic(self):
         """Bypass MAC mount check in ___mac_mount-like flow.
 
         Old kernels may expose ___mac_mount/__mac_mount symbols directly.
@@ -42,7 +12,7 @@ class KernelJBPatchMacMountMixin:
         We patch the conditional deny branch (`cbnz w0, ...`) rather than
         NOP'ing the BL itself, to avoid stale register state forcing errors.
         """
-        self._log("\n[JB] ___mac_mount: dynamic deny-branch strategy")
+        self._log("\n[JB] ___mac_mount: bypass deny branch")
 
         # Try symbol first
         foff = self._resolve_symbol("___mac_mount")
@@ -106,20 +76,6 @@ class KernelJBPatchMacMountMixin:
                     self._assert_patch_decode(mov_patch, "mov", "x8, xzr")
                     self.emit(off2, mov_patch, "mov x8,xzr [___mac_mount]")
                 break
-        return True
-
-    def _emit_fixed_site(self, off, patch_bytes, desc, expect_mnemonic=None):
-        d = self._disas_at(off)
-        if not d:
-            self._log(f"  [-] upstream site decode failed at 0x{off:X}")
-            return False
-        if expect_mnemonic and d[0].mnemonic != expect_mnemonic:
-            self._log(
-                f"  [-] upstream site mismatch at 0x{off:X}: "
-                f"expected {expect_mnemonic}, got {d[0].mnemonic}"
-            )
-            return False
-        self.emit(off, patch_bytes, desc)
         return True
 
     def _find_mac_deny_site(self, start, end, require_error_return):
