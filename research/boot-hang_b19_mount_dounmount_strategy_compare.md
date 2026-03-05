@@ -487,3 +487,142 @@ the exact kernel build.
 - Delivery stance:
   - prioritize bootability and deterministic restore-ready progression
   - reintroduce B9+ / Group C only behind per-method revalidation
+
+---
+
+## 11) New Field Finding: "restore done but system still not fully up" (`make boot`)
+
+Source: interactive serial output from `make boot` on 2026-03-05 (user report).
+
+### 11.1 What the log proves
+
+This run is **not** failing at the old restore-ready gate and **not** the old
+early kernel boot-hang class.
+
+Observed progression:
+
+1. APFS root/data/xART/preboot mounts complete in kernel/userspace handoff.
+2. `launchd` starts and executes boot tasks.
+3. `mount-phase-1`, `mount-phase-2`, `finish-restore`, `init-with-data-volume`,
+   `keybag`, `usermanagerd` tasks are reached.
+4. Log shows:
+   - `Early boot complete. Continuing system boot.`
+   - `hello from launchdhook.dylib` / `bye from launchdhook.dylib`
+
+So the pipeline already crossed into JB userspace initialization.
+
+### 11.2 Suspicious signals in this run
+
+1. Early `launchd` assertion:
+   - `com.apple.xpc.launchd ... assertion failed ... 0xffffffffffffffff`
+2. Ignition warning:
+   - `libignition: cryptex1 sniff: ignition failed: 8`
+   - then fallback path continues (`ignition disabled`) and boot tasks proceed.
+3. `vphoned` host side repeatedly reports:
+   - `Connection reset by peer`
+   - indicates daemon channel is not yet stable/ready during this phase.
+
+### 11.3 Most likely fault domain (ranked)
+
+1. **JB-1 launchd modification path (highest probability)**:
+   - `patch-launchd-jetsam` dynamic branch rewrite may select an incorrect
+     conditional in some launchd builds.
+   - `inject-dylib /cores/launchdhook.dylib` adds early runtime side effects.
+   - The assertion appears in `launchd` startup window, matching this stage.
+2. **JB hook/runtime environment coupling**:
+   - `JB_ROOT_PATH` and BaseBin hook expectations under preboot hash path.
+   - If path/state is incomplete, startup can degrade without immediate kernel panic.
+3. **Less likely: kernel B9+ regression**
+   - Current default already excludes B9+ and this log clearly reaches deep
+     userspace boot tasks, so this symptom class is different from earlier
+     watchdog/restore-gate failures.
+
+### 11.4 Practical triage to confirm
+
+Use same restored disk and isolate JB userspace phases:
+
+1. Baseline control:
+   - Boot with dev/regular userspace flow (no JB-1 launchd dylib injection).
+2. Re-enable only JB-1:
+   - apply jetsam patch alone first, then add dylib injection.
+3. Add JB-2/JB-3 incrementally:
+   - procursus bootstrap, then BaseBin hooks.
+4. Capture first regression point and lock to the exact phase.
+
+### 11.5 Conclusion for this report
+
+- Current symptom ("restore completes but cannot fully start") is now best
+  modeled as a **post-restore userspace startup regression**, centered around
+  JB launchd modification/hook stages, not the previous kernel early-boot hang.
+
+---
+
+## 12) Failed vs Successful Boot Log Comparison (same device class, 2026-03-05)
+
+Compared inputs:
+
+- Failing side: `vphone-cli` (startup-hang-fix branch) user-provided `make boot` log.
+- Successful side: `vphone-cli-dev` (main) user-provided `make boot` log.
+
+### 12.1 Signals that appear in both logs (low-priority/noise for this issue)
+
+The following lines appear on the successful boot too, so they are unlikely to
+be the direct blocker for "cannot fully start":
+
+1. `apfs_find_named_root_snapshot_xid ... No such file or directory (2)`
+2. `TXM [Error]: selector: 45 | 78` and `failed to set boot uuid ... 78`
+3. `libignition ... cryptex1 sniff: ignition failed: 8` then `ignition disabled`
+4. `MKB_INIT: No system keybag found on filesystem.`
+5. `mount: failed to migrate Media Keys, error = c002`
+6. `Overprovision setup failed ... Ignoring...`
+
+These are therefore weak root-cause candidates for this specific regression.
+
+### 12.2 Differential signals (high-value)
+
+Only/primarily observed in failing run:
+
+1. Early `launchd` assertion:
+   - `assertion failed ... launchd + 59944 ... 0xffffffffffffffff`
+2. JB launchd hook footprint:
+   - `hello from launchdhook.dylib`
+   - `set JB_ROOT_PATH = /private/preboot/<hash>/jb-vphone/procursus`
+3. Host control channel never stabilizes to a healthy daemon session
+   before manual stop (`Connection reset by peer` keeps repeating).
+
+Observed in successful run (and absent in failing excerpt):
+
+1. Host eventually reaches:
+   - `[control] connected to vphoned v1 ...`
+   - `[control] pushing update ...`
+2. No corresponding early `launchd` assertion line in provided success log.
+
+### 12.3 Most likely causes (ranked by differential evidence)
+
+1. **`patch-launchd-jetsam` dynamic hit risk (top suspect)**  
+   The patcher selects a conditional branch dynamically using string xref +
+   backward window + return-block heuristic. A wrong branch rewrite can produce
+   launchd internal assertion failures while still allowing partial boot-task logs.
+
+2. **`launchd` dylib injection (`/cores/launchdhook.dylib`) side effects**  
+   Hook runs very early in launchd lifecycle; if environment/setup assumptions
+   are not met, boot can degrade without immediate kernel panic.
+
+3. **JB-1 combined effect (jetsam patch + dylib injection), not kernel B9+**  
+   Kernel path already reaches deep userspace tasks in both cases; this no longer
+   matches the previous watchdog/restore-gate kernel hang signature.
+
+### 12.4 Recommended isolation sequence (to convert suspicion -> proof)
+
+Use same restored disk, only vary JB-1 components:
+
+1. `launchd` unmodified control.
+2. Apply jetsam patch only.
+3. Apply dylib injection only.
+4. Apply both (current JB-1).
+
+Record for each:
+
+- whether `launchd assertion failed ... 0xffffffffffffffff` appears
+- whether `[control] connected to vphoned v1` appears
+- time to first stable userspace service set.
