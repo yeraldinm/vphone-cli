@@ -3,6 +3,25 @@
 Date: 2026-03-05
 Target binary family: `kernelcache.research.vphone600` (iOS 26.1 / 23B85)
 
+## Final Outcome (2026-03-05)
+
+This investigation is complete for the current delivery gate (bootability).
+
+- B19/MNT strategy switching did **not** recover boot:
+  - matrix artifact: `vm/ab_matrix_b19_mnt_20260305_034127.csv`
+  - result: 9/9 combinations failed (`code=2`, watchdog timeout)
+- JB-only bisect isolated a stable bootable subset:
+  - PASS: `A1-A4`
+  - PASS: `A1-A4 + B5-B8`
+  - FAIL: tested combinations including `B9+`
+- Current boot-safe default in `kernel_jb.py`:
+  - enabled: `A1-A4 + B5-B8`
+  - disabled: `B9-B20`, `C21-C24`
+- E2E success evidence:
+  - `vm/testing_exec_watch_20260305_050051.log`
+  - `vm/testing_exec_watch_20260305_050146.log`
+  - both reached restore-ready markers (USB mux activated + waiting-for-host gate)
+
 ## Scope
 
 This note compares two patching styles for boot-hang triage:
@@ -231,47 +250,19 @@ Record per run:
 
 ---
 
-## 4) Reproducible Runtime Knobs (implemented)
+## 4) Historical A/B Knobs (used during triage, now removed)
 
-As of 2026-03-05, `scripts/patchers/kernel_jb.py` supports explicit A/B mode
-selection via environment variables (default is `dynamic` for all):
+During the triage phase, temporary runtime knobs were introduced to toggle
+upstream-vs-dynamic strategies for B11/B12/B13/B14/B19 and execute the matrix.
 
-- `VPHONE_JB_MNT_MODE=dynamic|upstream|both`
-  - `dynamic`: B11/B12 current dynamic sites (`0xCA4EAC`, `0xCA81FC`)
-  - `upstream`: B11/B12 upstream fixed sites (`0xCA5D54`, `0xCA5D88`, `0xCA8134`)
-  - `both`: apply both dynamic and upstream sites
-- `VPHONE_JB_B19_MODE=dynamic|upstream|both`
-  - `dynamic`: `0x1362090`
-  - `upstream`: `0x128B598`
-  - `both`: both sites
-- `VPHONE_JB_B13_MODE=dynamic|upstream|both`
-  - `dynamic`: current strict dynamic locator result
-  - `upstream`: fixed site `0xF6D95C`
-  - `both`: both styles
-- `VPHONE_JB_B14_MODE=dynamic|upstream|both`
-  - `dynamic`: current strict dynamic locator result (branch strategy)
-  - `upstream`: fixed sites `0xFA7024`, `0xFA702C` (2x NOP strategy)
-  - `both`: both styles
+Those knobs are no longer part of the default runtime path after stabilization;
+the shipped default now hard-selects the boot-safe subset (`A1-A4 + B5-B8`).
 
-Fixed-site safety rule:
+The triage results from those knobs are preserved in this document and in:
 
-- Upstream fixed-site modes are strict/fail-closed and are intended for clean
-  `kernelcache.research.vphone600` (`iPhone17,3_26.1_23B85_Restore`) inputs.
-- If the kernel layout or current patch state differs, fixed-site checks can
-  reject patch emission by design.
-
-Example runs:
-
-```bash
-# B14 upstream-only A run
-VPHONE_JB_B14_MODE=upstream BASE_PATCH=jb make testing_exec
-
-# B13 upstream-only A run
-VPHONE_JB_B13_MODE=upstream BASE_PATCH=jb make testing_exec
-
-# B19-B + MNT-A combination from the 3x3 matrix
-VPHONE_JB_B19_MODE=dynamic VPHONE_JB_MNT_MODE=upstream BASE_PATCH=jb make testing_exec
-```
+- `vm/ab_matrix_b19_mnt_20260305_034127.csv`
+- `TODO.md` (Boot Hang Research + Progress Update sections)
+- `research/patch_comparison_all_variants.md` (Kernelcache section)
 
 ---
 
@@ -459,3 +450,40 @@ Practical rule:
 
 - If A/B variant run reaches marker #3 and then shows #4/#5 progression, treat it as "boot path not stuck in early kernel loop".
 - If run stalls before marker #1/#2 completion or never reaches #3, prioritize kernel-side loop/panic investigation.
+
+---
+
+## 9) Why the failing sets are currently excluded
+
+Short answer: they are not equivalent rewrites on this firmware, and multiple
+sites land in different control contexts than expected upstream references.
+
+IDA-backed findings used for exclusion:
+
+1. B9 differs by function, not just offset:
+   - dynamic `0xBA9BB0` in `sub_FFFFFE0007BA9944`
+   - upstream `0xBA9E1C` in `sub_FFFFFE0007BA9C48`
+2. B10 is same large function but different decision blocks:
+   - dynamic `0xBC012C` vs upstream `0xBC024C` in `sub_FFFFFE0007BBFA48`
+3. B13 differs by function and behavior:
+   - dynamic `0xFA2A78` in `sub_FFFFFE0007FA2838`
+   - upstream `0xF6D95C` in `sub_FFFFFE0007F6D2B8`
+4. B14 dynamic path sits in the spin-loop-containing function:
+   - `sub_FFFFFE0007FA6858` has `0xFA6ACC`/`0xFA6AD4` tight loop
+   - same path calls `sub_FFFFFE0007B034E4` and `sub_FFFFFE0007B040CC`
+
+Given this mismatch profile, enabling B9+ as a default set is high risk for
+boot regressions until each method is re-derived and validated individually on
+the exact kernel build.
+
+---
+
+## 10) Final operational state
+
+- Default JB boot profile: `A1-A4 + B5-B8` only
+- Verified by `BASE_PATCH=jb make testing_exec` reproducibility runs:
+  - `vm/testing_exec_watch_20260305_050051.log`
+  - `vm/testing_exec_watch_20260305_050146.log`
+- Delivery stance:
+  - prioritize bootability and deterministic restore-ready progression
+  - reintroduce B9+ / Group C only behind per-method revalidation
