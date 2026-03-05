@@ -102,6 +102,7 @@ int hook_X(args...) {
 - Recovered-symbol status in `kernelcache.research.vphone600.bin.symbols.json`: `partial`.
 - Canonical symbol hit(s): none (alias-based static matching used).
 - Where canonical names are absent, this document relies on address-level control-flow and instruction evidence; analyst aliases are explicitly marked as aliases.
+- IDA-MCP lookup snapshot (2026-03-05): `0xfffffe0007a66d20` is a patchpoint/data-site (`Not a function`), so function naming is inferred from surrounding control-flow and xrefs.
 
 ## Open Questions and Confidence
 - Open question: symbol recovery is incomplete for this path; aliases are still needed for parts of the call chain.

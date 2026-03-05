@@ -95,6 +95,7 @@ if (pid_or_flavor_guard == 0) return EINVAL;
 - Recovered-symbol status in `kernelcache.research.vphone600.bin.symbols.json`: `partial`.
 - Canonical symbol hit(s): none (alias-based static matching used).
 - Where canonical names are absent, this document relies on address-level control-flow and instruction evidence; analyst aliases are explicitly marked as aliases.
+- IDA-MCP lookup snapshot (2026-03-05): `0xfffffe000806d4dc` currently resolves to `proc_info` (size `0x44`).
 
 ## Open Questions and Confidence
 - Open question: symbol recovery is incomplete for this path; aliases are still needed for parts of the call chain.

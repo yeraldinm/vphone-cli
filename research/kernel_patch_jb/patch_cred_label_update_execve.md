@@ -138,6 +138,7 @@ return 0;
 - Recovered-symbol status in `kernelcache.research.vphone600.bin.symbols.json`: `partial`.
 - Canonical symbol hit(s): none (alias-based static matching used).
 - Where canonical names are absent, this document relies on address-level control-flow and instruction evidence; analyst aliases are explicitly marked as aliases.
+- IDA-MCP lookup snapshot (2026-03-05): `0xfffffe000863fc6c` currently resolves to `__ZN18AppleMobileApNonce21_saveNonceInfoInNVRAMEPKc` (size `0x250`).
 
 ## Open Questions and Confidence
 - Open question: symbol recovery is incomplete for this path; aliases are still needed for parts of the call chain.

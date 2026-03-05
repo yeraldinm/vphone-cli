@@ -98,6 +98,7 @@ if ((perm_flags & BIT0) == 0) {
 - Recovered-symbol status in `kernelcache.research.vphone600.bin.symbols.json`: `partial`.
 - Canonical symbol hit(s): none (alias-based static matching used).
 - Where canonical names are absent, this document relies on address-level control-flow and instruction evidence; analyst aliases are explicitly marked as aliases.
+- IDA-MCP lookup snapshot (2026-03-05): `0xfffffe0008240ad8` currently resolves to `__ZL16verifyPermission16IONVRAMOperationPKhPKcbb` (size `0x438`).
 
 ## Open Questions and Confidence
 - Open question: symbol recovery is incomplete for this path; aliases are still needed for parts of the call chain.
