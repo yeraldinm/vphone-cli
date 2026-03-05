@@ -102,7 +102,7 @@ Base-patch verification note (2026-03-05):
 | --- | ---------------------------- | ------------------------------------ | ------------------------------------------ | :-----: | :-: | :-: |
 | 26  | Function rewrite             | `AMFIIsCDHashInTrustCache`           | Always return true + store hash            |    —    |  —  |  Y  |
 | 27  | Shellcode + branch           | `_cred_label_update_execve`          | Set cs_flags (platform+entitlements)       |    —    |  —  |  Y  |
-| 28  | `cmp w0,w0`                  | `_postValidation` (additional)       | Force validation pass                      |    —    |  —  |  Y  |
+| 28  | `cmp w0,w0`                  | `_postValidation` (additional)       | Disable SHA256-only hash-type reject in AMFI vnode signature gate (keeps unsigned/re-signed + dynamic dylib path from late reject) |    —    |  —  |  Y  |
 | 29  | Shellcode + branch           | `_syscallmask_apply_to_proc`         | Patch zalloc_ro_mut for syscall mask (legacy-signature mismatch on current fw; temporarily skipped) |    —    |  —  | SKIP |
 | 30  | Inline trampoline + cave     | `_hook_cred_label_update_execve`     | vnode_getattr ownership + suid propagation |    —    |  —  |  Y  |
 | 31  | `mov x0,#0; ret` (20+ hooks) | Sandbox MACF ops (extended)          | Stub remaining 20+ sandbox hooks           |    —    |  —  |  Y  |
@@ -117,7 +117,7 @@ Base-patch verification note (2026-03-05):
 | 40  | `mov x0,#0`                  | `_bsd_init` (2nd)                    | Skip auth at @%s:%d                        |    —    |  —  |  Y  |
 | 41  | NOP (2x)                     | `_spawn_validate_persona`            | Skip persona validation                    |    —    |  —  |  Y  |
 | 42  | NOP                          | `_task_for_pid`                      | Allow task_for_pid                         |    —    |  —  |  Y  |
-| 43  | `b` (skip check)             | `_load_dylinker`                     | Allow dylinker loading                     |    —    |  —  |  Y  |
+| 43  | `b` (skip check)             | `_load_dylinker`                     | Skip strict `LC_LOAD_DYLINKER == "/usr/lib/dyld"` gate |    —    |  —  |  Y  |
 | 44  | `cmp x0,x0`                  | `_shared_region_map_and_slide_setup` | Force shared region                        |    —    |  —  |  Y  |
 | 45  | NOP BL                       | `_verifyPermission` (NVRAM)          | Allow NVRAM writes                         |    —    |  —  |  Y  |
 | 46  | `b` (strict policy branch)   | `_IOSecureBSDRoot`                   | Skip secure root check (guard-site filter) |    —    |  —  |  Y  |

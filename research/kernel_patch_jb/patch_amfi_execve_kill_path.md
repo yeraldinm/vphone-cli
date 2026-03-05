@@ -1,73 +1,75 @@
-# A2 `patch_amfi_execve_kill_path`
+# A2 `patch_amfi_execve_kill_path` (fully re-validated)
 
-## 1) How the Patch Is Applied
-- Source implementation: `scripts/patchers/kernel_jb_patch_amfi_execve.py`
-- Match strategy:
-  - String anchor: `"AMFI: hook..execve() killing"` (fallback: `"execve() killing"`).
-  - Find function containing the string reference.
-  - Scan backward from function end for `MOV W0, #1` (0x52800020) immediately
-    followed by `LDP x29, x30, [sp, #imm]` (epilogue start).
-- Rewrite: replace `MOV W0, #1` with `MOV W0, #0` — converts kill return to allow.
+This document was re-done from static analysis only (IDA MCP), treating previous notes as untrusted.
 
-## 2) Expected Behavior
-- All kill paths in the AMFI execve hook converge on a shared `MOV W0, #1` before
-  the function epilogue. Changing this single instruction to `MOV W0, #0` converts
-  every kill path to a success return:
-  - "completely unsigned code" → allowed
-  - Restricted Execution Mode violations → allowed
-  - "Legacy VPN Plugin" → allowed
-  - "dyld signature cannot be verified" → allowed
-  - Generic `%s` kill message → allowed
+## 1) Exact patch target and effect
+- Patched function (AMFI callback): `0xFFFFFE000863FC6C` (`jbA2_patch_amfi_execve_kill_handler`).
+- Patch point label: `0xFFFFFE00086400FC` (`jbA2_patchpoint_mov_w0_1_to_0`).
+- Instruction before patch: `MOV W0, #1`.
+- Instruction after patch: `MOV W0, #0`.
+- The instruction is in the shared kill epilogue (`0x86400F8` log + `0x86400FC` return code), so all kill branches are converted to allow.
 
-## 3) Target
-- Target function: `sub_FFFFFE000863FC6C` (AMFI `hook..execve()` handler)
-  - Located in `com.apple.driver.AppleMobileFileIntegrity:__text`
-- Target instruction: `MOV W0, #1` at `0xFFFFFE00086400FC` (shared kill return)
-  - Followed by LDP x29,x30 → epilogue → RETAB
+## 2) Why this function is called (full dispatch picture)
 
-## 4) IDA MCP Binary Evidence
+### 2.1 AMFI registers this callback into MAC policy ops slot +0x90
+- In AMFI init `0xFFFFFE0008640718` (`jb_a1_supp_amfi_register_mac_policy`):
+  - `0x8640A90` loads callback address `0x863FC6C`.
+  - `0x8640A98` sets PAC discriminator `0xEC79`.
+  - `0x8640AA0` stores into policy ops slot `qword_FFFFFE0007851550` (renamed `jbA2_patch_ops_slot_0x90`).
 
-### Function structure
-- Prologue: PACIBSP + SUB SP + STP register saves
-- Assertions (NOT patched): Two vnode type checks at early offsets:
-  - `BL sub_0x7CCC40C` (checks `*(vnode+113) == 1` i.e. regular file)
-  - `BL sub_0x7CCC41C` (checks `*(vnode+113) == 2` i.e. directory)
-  - These branch to assertion panic handlers on failure
-- Kill paths: 5+ conditional branches to `B loc_FFFFFE00086400F8` (print + kill):
-  - `0xFE000863FD1C`: unsigned code path → B directly to `0x86400FC`
-  - `0xFE000863FE00`: restricted exec mode = 2 → B `0x86400F8`
-  - `0xFE000863FE4C`: restricted exec mode = 4 → B `0x86400F8`
-  - `0xFE000863FEBC`: Legacy VPN Plugin → B `0x86400F8`
-  - `0xFE000863FF38`: restricted exec mode = 3 → B `0x86400F8`
-- Shared kill epilogue at `0xFE00086400F8`:
-  ```
-  0x86400F8: BL sub_81A1134      ; printf the kill message
-  0x86400FC: MOV W0, #1          ; ← PATCH TARGET (kill return value)
-  0x8640100: LDP X29, X30, [SP,#0x80]
-  ...
-  0x864011C: RETAB
-  ```
+### 2.2 Kernel MAC dispatcher calls ops slot +0x90 during exec image processing
+- Dispatcher: `0xFFFFFE00082D9D0C` (`jbA2_supp_mac_policy_dispatch_ops90_execve`).
+- Key instructions:
+  - `0x82D9DB8`: load policy ops base from each policy (`[policy + 0x20]`).
+  - `0x82D9DBC`: load callback from `[ops + 0x90]`.
+  - `0x82D9FC8`: `BLRAA X24, X17` with `X17 = 0xEC79`.
+- The PAC discriminator matches AMFI registration (`0xEC79`), proving this slot resolves to the AMFI callback above.
 
-### String hits
-- `0xFE00071F71C2`: "AMFI: hook..execve() killing %s (pid %u): Attempt to execute completely unsigned code..."
-- `0xFE00071F73B8`: "...Attempt to execute a Legacy VPN Plugin."
-- `0xFE00071F740B`: "...dyld signature cannot be verified..."
-- `0xFE00071F74DF`: "AMFI: hook..execve() killing %s (pid %u): %s\n"
+### 2.3 Exec pipeline path into that dispatcher
+- `0xFFFFFE0007F81F00` (`jbA2_supp_execve_mac_policy_bridge`) directly calls `0x82D9D0C`.
+- `0xFFFFFE0007FA6858` builds a callback descriptor containing `0x7F81F00`, then submits it via `sub_FFFFFE0007F81364`.
+- Upstream chain:
+  - `0x7FA4A58` (`jbA2_supp_imgact_validate_and_activate`) -> calls `0x7FA6858`.
+  - `0x7FAB530` (`jbA2_supp_imgact_exec_driver`) -> calls `0x7FA4A58`.
+  - `0x7FAD47C` (`jbA2_supp_exec_activate_image`) -> calls `0x7FAB530`.
+- So this callback is in the core exec image activation path, not an optional debug path.
 
-## 5) Previous Bug (PANIC root cause)
-The original implementation searched for `BL + CBZ/CBNZ w0` patterns in the
-first 0x120 bytes and found the vnode-type assertion BLs:
-1. `BL sub_0x7CCC40C` + `CBZ W0` → checks if vnode is a regular file
-2. `BL sub_0x7CCC41C` + `CBNZ W0` → checks if vnode is a directory
+## 3) Why unsigned binaries fail without A2
+Inside `0x863FC6C`, multiple checks branch to the shared kill return (`W0=1`):
+- Completely unsigned code path (first AMFI kill string block).
+- Restricted Execution Mode denial paths (`state 2/3/4`).
+- Legacy VPN plugin denial.
+- Dyld signature denial (`"dyld signature cannot be verified"`).
+- Generic kill path (`"...killing %s (pid %u): %s"`) after deep signature/entitlement validation helper failures.
 
-Replacing the first BL with `MOV X0, #0` made W0=0, triggering `CBZ W0` →
-jumped to `BL sub_FFFFFE000865A5C4` (assertion panic handler) → kernel panic.
+Because all of them converge on the same return code, any one of these conditions kills exec.
 
-These are **precondition assertions**, not AMFI kill checks. The actual kill
-logic is deeper in the function and uses `return 1` via the shared epilogue.
+## 4) Why launchd dylib flow also depends on A2
+The same callback enforces dyld/signature and entitlement consistency during exec image activation:
+- The explicit dyld kill string path is in this function (`"dyld signature cannot be verified..."`).
+- The helper path (`sub_FFFFFE0008640310` -> `sub_FFFFFE00086442F8`) can fail with reasons like `"no code signature"`, DER/XML entitlement mismatch, etc., then returns to the same kill epilogue.
 
-## 6) Fix Applied
-- Replaced the BL+CBZ/CBNZ pattern matching with backward epilogue scan.
-- Single-instruction patch: `MOV W0, #1` → `MOV W0, #0` at the shared kill return.
-- All kill paths now return 0 (allow) instead of 1 (kill).
-- Assertion checks remain untouched (they pass naturally for valid executables).
+So when launchd (or its startup path) encounters unsigned / non-trustcached / entitlement-inconsistent dylib state, exec is killed through this same callback. A2 changes that final kill return to allow.
+
+## 5) Why one instruction is enough
+- All kill branches funnel into one epilogue return code at `0x86400FC`.
+- Changing only that `MOV W0,#1` to `MOV W0,#0` keeps assertions, logging, and all prechecks intact, but changes final policy decision from deny to allow.
+
+## 6) IDA marking done (requested grouping)
+
+### Supplement group
+- `0x82D9D0C` -> `jbA2_supp_mac_policy_dispatch_ops90_execve`
+- `0x7F81F00` -> `jbA2_supp_execve_mac_policy_bridge`
+- `0x7FA4A58` -> `jbA2_supp_imgact_validate_and_activate`
+- `0x7FAB530` -> `jbA2_supp_imgact_exec_driver`
+- `0x7FAD47C` -> `jbA2_supp_exec_activate_image`
+- `0x7FAD448` -> `jbA2_supp_exec_activate_image_wrapper`
+- `0x7851550` -> `jbA2_patch_ops_slot_0x90`
+
+### Patched-function group
+- `0x863FC6C` -> `jbA2_patch_amfi_execve_kill_handler`
+- `0x86400F8` -> `jbA2_patchloc_kill_log_then_ret`
+- `0x86400FC` -> `jbA2_patchpoint_mov_w0_1_to_0`
+
+## 7) Old failure mode (reconfirmed)
+The earlier BL/CBZ-site patching hit vnode-type assertion checks near function start (`sub_FFFFFE0007CCC40C` / `sub_FFFFFE0007CCC41C`), not the actual kill decision. That corrupts precondition logic and can panic. The shared-epilogue patch avoids that class of bug.
