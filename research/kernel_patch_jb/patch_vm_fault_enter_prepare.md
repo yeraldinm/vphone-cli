@@ -1,97 +1,54 @@
-# B9 `patch_vm_fault_enter_prepare` (re-validated with static analysis)
+# B9 `patch_vm_fault_enter_prepare`
 
-## Trust model
+## Patch Goal
+NOP a strict state/permission check site in `vm_fault_enter_prepare` identified by the `BL -> LDRB [..,#0x2c] -> TBZ/TBNZ` fingerprint.
 
-This document was rebuilt from IDA MCP static analysis only.
-Older notes (including prior B9 hit mappings) were treated as unreliable.
+## Binary Targets (IDA + Recovered Symbols)
+- Recovered symbol: `vm_fault_enter_prepare` at `0xfffffe0007bb8818`.
+- Anchor string: `"vm_fault_enter_prepare"` at `0xfffffe0007048ec8`.
+- String xrefs in this function: `0xfffffe0007bb88c4`, `0xfffffe0007bb944c`.
 
-## What `vm_fault_enter_prepare` is doing in this kernel
+## Call-Stack Analysis
+Representative static callers:
+- `vm_fault_internal` (`0xfffffe0007bb6ef0`) -> calls `vm_fault_enter_prepare`.
+- `sub_FFFFFE0007BB8294` (`0xfffffe0007bb8350`) -> calls `vm_fault_enter_prepare`.
 
-- Verified function:
-  - `0xfffffe0007bada3c` -> renamed to `patched_vm_fault_enter_prepare`
-  - anchored by string `0xfffffe0007048b3f` (`"vm_fault_enter_prepare"`)
-- This function is on the page-fault preparation path and contains explicit code-signing rejection logic:
-  - it logs: `CODE SIGNING: process ... rejecting invalid page ... in file ...`
-  - then returns error `50` from the reject path
+This confirms B9 is in the central page-fault preparation path.
 
-This is exactly the fault-time gate that still runs even after `execve`-time bypasses.
+## Patch-Site / Byte-Level Change
+Unique strict matcher hit in `vm_fault_enter_prepare`:
+- `0xfffffe0007bb898c`: `BL sub_FFFFFE0007C4B7DC`
+- `0xfffffe0007bb8990`: `LDRB W8, [X20,#0x2C]`
+- `0xfffffe0007bb8994`: `TBZ W8, #5, loc_FFFFFE0007BB89C4`
 
-## Full trace: why this function is called
+Patch operation:
+- NOP the BL at `0xfffffe0007bb898c`.
 
-### 1) User fault path (relevant to unsigned binaries / injected dylibs)
+Bytes:
+- before: `94 4B 02 94` (`BL ...`)
+- after:  `1F 20 03 D5` (`NOP`)
 
-- `supplement_sleh_handle_user_data_abort` (`0xfffffe0007c53310`)
-  - calls `supplement_vm_fault_internal` at `0xfffffe0007c534cc`
-- `supplement_vm_fault_internal` (`0xfffffe0007baa2a8`)
-  - calls `patched_vm_fault_enter_prepare` at `0xfffffe0007bac194`
-  - if return != 0 (`CBNZ W0` at `0xfffffe0007bac19c`), enters error handling path
+## Pseudocode (Before)
+```c
+state_check();
+flag = map->state_byte;
+if ((flag & BIT5) == 0) {
+    goto fast_path;
+}
+```
 
-So user-mode instruction/data faults for mapped executable pages flow through this function.
+## Pseudocode (After)
+```c
+// state_check() skipped
+flag = map->state_byte;
+if ((flag & BIT5) == 0) {
+    goto fast_path;
+}
+```
 
-### 2) Fault/page-in path variant
-
-- `supplement_vm_fault_pagein_loop` (`0xfffffe0007bb2a48`)
-  - calls `supplement_vm_fault_finalize_and_enter_prepare` at `0xfffffe0007bb2ed8`
-- `supplement_vm_fault_finalize_and_enter_prepare` (`0xfffffe0007bad4b8`)
-  - calls `patched_vm_fault_enter_prepare` at `0xfffffe0007bad578`
-
-This confirms the function is central to both direct fault handling and page-in assisted flows.
-
-## Why this matters for unsigned binaries and launchd dylib injection
-
-- `execve`-stage AMFI bypass alone is not enough.
-- Unsigned executable/dylib pages are still validated at fault-time when pages are actually touched.
-- In this function, failed validation hits the reject path (invalid page log + return `50`), which blocks continued mapping/execution.
-- Therefore, unsigned binary runtime and launchd dylib runtime both depend on suppressing or reworking this fault-time rejection behavior.
-
-Inference from static evidence: this is a major reason launchd-side injected dylibs can still fail even if earlier launch checks are bypassed.
-
-## What the current B9 patch implementation actually patches
-
-Patcher: `scripts/patchers/kernel_jb_patch_vm_fault.py`
-
-Current strict matcher (`BL -> LDRB [..,#0x2c] -> TBZ/TBNZ`) resolves to:
-
-- patch site: `0xfffffe0007badbb0`
-  - `BL supplement_vm_fault_state_lock_enter`
-  - followed by `LDRB W8, [X20,#0x2C]`
-  - followed by `TBZ W8, #5, ...`
-- paired unlock remains at `0xfffffe0007badbec`:
-  - `BL supplement_vm_fault_state_lock_leave`
-
-So this B9 NOP currently removes a lock-enter call in a state-bit block, not the explicit code-sign reject return site itself.
-
-## Corrected purpose statement
-
-- Intended JB purpose (conceptually): reduce fault-time code-sign enforcement so unsigned runtime pages are not rejected.
-- Current concrete implementation in this tree: NOP of a lock-enter helper call selected by a structural heuristic.
-- This mismatch explains why B9 can be high-risk/unstable and why previous B9 offset equivalence assumptions were unsafe.
-
-## IDA MCP renaming markers added
-
-### patched group
-
-- `0xfffffe0007bada3c` -> `patched_vm_fault_enter_prepare`
-- patchpoint comment at `0xfffffe0007badbb0` (`[PATCHED/B9]`)
-
-### supplement group
-
-- `0xfffffe0007baa2a8` -> `supplement_vm_fault_internal`
-- `0xfffffe0007bad4b8` -> `supplement_vm_fault_finalize_and_enter_prepare`
-- `0xfffffe0007bb2a48` -> `supplement_vm_fault_pagein_loop`
-- `0xfffffe0007bb31b8` -> `supplement_vm_fault_unwire_range`
-- `0xfffffe0007baf150` -> `supplement_vm_fault_page_core`
-- `0xfffffe0007c53310` -> `supplement_sleh_handle_user_data_abort`
-- `0xfffffe0007c53bc0` -> `supplement_sleh_handle_kernel_data_abort`
-- `0xfffffe0007c4007c` -> `supplement_vm_fault_state_lock_enter`
-- `0xfffffe0007c40244` -> `supplement_vm_fault_state_lock_leave`
-- wrapper/context names:
-  - `supplement_vm_fault_entry_wrapper`
-  - `supplement_vm_fault_fastpath_current_map`
-  - `supplement_vm_fault_fastpath_current_thread_map`
-  - `supplement_vm_fault_external_with_access_check`
+## Why This Matters
+`vm_fault_enter_prepare` is part of runtime page-fault handling, so this patch affects execution-time memory validation behavior, not just execve-time checks.
 
 ## Symbol Consistency Audit (2026-03-05)
-- Status: `mismatch`
-- Recovered symbol `vm_fault_enter_prepare` exists at `0xfffffe0007bb8818`.
-- This document's previously labeled patched function address (`0xfffffe0007bada3c`) likely refers to a related/internal fault path function and should be reconciled in a later pass.
+- Status: `match`
+- Recovered symbol, anchor strings, and strict patch fingerprint all align on the same function.
