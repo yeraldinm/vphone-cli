@@ -69,6 +69,7 @@
 - It may hide intended kernel diagnostics and alter failure semantics expected by stock userspace.
 
 ## Symbol Consistency Audit (2026-03-05)
-- Status: `mismatch`
+- Status: `partial`
 - Direct recovered symbol `thid_should_crash` is not present in current `kernel_info` JSON.
-- Sysctl-string and data-pointer analysis remain valid; function labels are currently analyst-derived.
+- However, related exception-port entry symbols are recovered (`_Xhost_set_exception_ports`, `_Xtask_set_exception_ports`, `_Xthread_set_exception_ports`), and they are consistent with the static call-path analyzed here.
+- Sysctl-string and data-pointer analysis remain valid; target-node naming is still analyst-derived.
