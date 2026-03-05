@@ -28,10 +28,12 @@ from .kernel_jb_patch_cred_label import KernelJBPatchCredLabelMixin
 from .kernel_jb_patch_syscallmask import KernelJBPatchSyscallmaskMixin
 from .kernel_jb_patch_hook_cred_label import KernelJBPatchHookCredLabelMixin
 from .kernel_jb_patch_kcall10 import KernelJBPatchKcall10Mixin
+from .kernel_jb_patch_iouc_macf import KernelJBPatchIoucmacfMixin
 
 
 class KernelJBPatcher(
     KernelJBPatchKcall10Mixin,
+    KernelJBPatchIoucmacfMixin,
     KernelJBPatchHookCredLabelMixin,
     KernelJBPatchSyscallmaskMixin,
     KernelJBPatchCredLabelMixin,
@@ -70,6 +72,7 @@ class KernelJBPatcher(
         "patch_syscallmask_apply_to_proc",      # C22
         "patch_task_conversion_eval_internal",  # A3
         "patch_sandbox_hooks_extended",         # A4
+        "patch_iouc_failed_macf",              # A5
         "patch_proc_security_policy",           # B6
         "patch_proc_pidinfo",                   # B7
         "patch_convert_port_to_map",            # B8

@@ -79,3 +79,37 @@ Not yet executed in this turn. Required E2E confirmation:
 ## Notes
 
 - Canonical `mpo_iokit_*` names for these indices are not fully symbol-resolved in local KC symbols; index-based labeling is used intentionally to avoid incorrect naming.
+
+## 2026-03-06 Follow-up (still failing after ops[201..210] extension)
+
+Observed runtime still reports:
+
+- `IOUC AppleAPFSUserClient failed MACF in process pid 4, mount`
+- `IOUC AppleSEPUserClient failed MACF in process pid 6, seputil`
+
+So per-policy sandbox hook stubs alone are insufficient on this path.
+
+### Additional Mitigation Added
+
+Introduced a dedicated JB patch:
+
+- `patch_iouc_failed_macf` in `scripts/patchers/kernel_jb_patch_iouc_macf.py`
+
+Method:
+
+- Anchor on `"failed MACF"` xref.
+- Resolve centralized IOUC MACF gate function.
+- Apply low-risk early return at `fn+4/fn+8`:
+  - `mov x0, xzr`
+  - `retab`
+
+Current static hit on this kernel:
+
+- function start: `0xfffffe000825b0c0`
+- patched:
+  - `0xfffffe000825b0c4`
+  - `0xfffffe000825b0c8`
+
+Related doc:
+
+- `research/kernel_patch_jb/patch_iouc_failed_macf.md`

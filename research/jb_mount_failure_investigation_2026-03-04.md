@@ -213,3 +213,10 @@ This was traced to unpatched IOKit MAC policy hook range (`ops[201..210]`) in
 the sandbox extended hook set. Mitigation and patch details are documented in:
 
 - `research/data_protection_seputil_macf_investigation_2026-03-05.md`
+
+Follow-up (2026-03-06):
+- Even after `ops[201..210]` extension, runtime still showed:
+  - `IOUC AppleAPFSUserClient failed MACF ...`
+  - `IOUC AppleSEPUserClient failed MACF ...`
+- A second-stage mitigation was added:
+  - `patch_iouc_failed_macf` (central IOUC MACF gate low-risk early return).
