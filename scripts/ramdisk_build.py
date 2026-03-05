@@ -42,6 +42,7 @@ from fw_patch import (
     find_file,
 )
 from patchers.iboot import IBootPatcher
+from patchers.kernel import KernelPatcher
 
 # ══════════════════════════════════════════════════════════════════
 # Configuration
@@ -57,6 +58,8 @@ RAMDISK_BOOT_ARGS = b"serial=3 rd=md0 debug=0x2014e -v wdt=-1 %s"
 # IM4P fourccs for restore mode
 TXM_FOURCC = "trxm"
 KERNEL_FOURCC = "rkrn"
+RAMDISK_KERNEL_SUFFIX = ".ramdisk"
+RAMDISK_KERNEL_IMG4 = "krnl.ramdisk.img4"
 
 # Files to remove from ramdisk to save space
 RAMDISK_REMOVE = [
@@ -160,6 +163,31 @@ def run(cmd, **kwargs):
     return subprocess.run(cmd, check=True, **kwargs)
 
 
+_SUDO_AVAILABLE = None
+
+
+def _have_passwordless_sudo():
+    global _SUDO_AVAILABLE
+    if _SUDO_AVAILABLE is None:
+        sudo_bin = shutil.which("sudo")
+        if not sudo_bin:
+            _SUDO_AVAILABLE = False
+        else:
+            _SUDO_AVAILABLE = (
+                subprocess.run(
+                    [sudo_bin, "-n", "true"],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                ).returncode
+                == 0
+            )
+    return _SUDO_AVAILABLE
+
+
+def maybe_sudo(cmd):
+    return ["sudo", *cmd] if _have_passwordless_sudo() else cmd
+
+
 def check_prerequisites():
     """Verify required host tools are available."""
     missing = []
@@ -196,6 +224,78 @@ def create_im4p_uncompressed(raw_data, fourcc, description, output_path):
     )
     with open(output_path, "wb") as f:
         f.write(new_im4p.output())
+
+
+def build_kernel_img4(kernel_src, output_dir, temp_dir, im4m_path, output_name, temp_tag):
+    """Build one signed kernel IMG4 from a kernelcache source file."""
+    kc_raw = os.path.join(temp_dir, f"{temp_tag}.raw")
+    kc_im4p = os.path.join(temp_dir, f"{temp_tag}.im4p")
+    _, data, original_raw = extract_to_raw(kernel_src, kc_raw)
+    print(f"  source: {kernel_src}")
+    print(f"  format: IM4P, {len(data)} bytes")
+    _save_im4p_with_payp(kc_im4p, KERNEL_FOURCC, data, original_raw)
+    sign_img4(kc_im4p, os.path.join(output_dir, output_name), im4m_path)
+    print(f"  [+] {output_name}")
+
+
+def _find_pristine_cloudos_kernel():
+    """Find a pristine CloudOS vphone600 research kernel from project ipsws/."""
+    env_path = os.environ.get("RAMDISK_BASE_KERNEL", "").strip()
+    if env_path:
+        p = os.path.abspath(env_path)
+        if os.path.isfile(p):
+            return p
+        print(f"  [!] RAMDISK_BASE_KERNEL set but not found: {p}")
+
+    project_root = os.path.abspath(os.path.join(_SCRIPT_DIR, ".."))
+    patterns = [
+        os.path.join(project_root, "ipsws", "PCC-CloudOS*", "kernelcache.research.vphone600"),
+        os.path.join(project_root, "ipsws", "*CloudOS*", "kernelcache.research.vphone600"),
+    ]
+    for pattern in patterns:
+        matches = sorted(glob.glob(pattern))
+        if matches:
+            return matches[0]
+    return None
+
+
+def derive_ramdisk_kernel_source(kc_src, temp_dir):
+    """Get source kernel for krnl.ramdisk.img4 entirely within ramdisk_build flow.
+
+    Priority:
+      1) Existing legacy snapshot next to restore kernel (`*.ramdisk`)
+      2) Derive from pristine CloudOS kernel by applying base KernelPatcher
+    """
+    legacy_snapshot = f"{kc_src}{RAMDISK_KERNEL_SUFFIX}"
+    if os.path.isfile(legacy_snapshot):
+        print(f"  found legacy ramdisk kernel snapshot: {legacy_snapshot}")
+        return legacy_snapshot
+
+    pristine = _find_pristine_cloudos_kernel()
+    if not pristine:
+        print("  [!] pristine CloudOS kernel not found; skipping ramdisk-specific kernel image")
+        return None
+
+    print(f"  deriving ramdisk kernel from pristine source: {pristine}")
+    im4p_obj, data, was_im4p, original_raw = load_firmware(pristine)
+    try:
+        kp = KernelPatcher(data)
+        n = kp.apply()
+    except Exception as e:
+        print(f"  [!] failed to derive ramdisk kernel variant ({e}); skipping")
+        return None
+    if n <= 0:
+        print("  [!] no kernel patches matched for ramdisk variant; skipping")
+        return None
+    print(f"  [+] {n} base kernel patches applied for ramdisk variant")
+
+    out_path = os.path.join(temp_dir, f"kernelcache.research.vphone600{RAMDISK_KERNEL_SUFFIX}")
+    if was_im4p and im4p_obj is not None:
+        _save_im4p_with_payp(out_path, im4p_obj.fourcc, data, original_raw)
+    else:
+        with open(out_path, "wb") as f:
+            f.write(data)
+    return out_path
 
 
 # ══════════════════════════════════════════════════════════════════
@@ -262,61 +362,67 @@ def build_ramdisk(restore_dir, im4m_path, vm_dir, input_dir, output_dir, temp_di
         # Mount, create expanded copy
         print("  Mounting base ramdisk...")
         run(
-            [
-                "sudo",
-                "hdiutil",
-                "attach",
-                "-mountpoint",
-                mountpoint,
-                ramdisk_raw,
-                "-owners",
-                "off",
-            ]
+            maybe_sudo(
+                [
+                    "hdiutil",
+                    "attach",
+                    "-mountpoint",
+                    mountpoint,
+                    ramdisk_raw,
+                    "-owners",
+                    "off",
+                ]
+            )
         )
 
         print("  Creating expanded ramdisk (254 MB)...")
+        create_cmd = [
+            "hdiutil",
+            "create",
+            "-size",
+            "254m",
+            "-imagekey",
+            "diskimage-class=CRawDiskImage",
+            "-format",
+            "UDZO",
+            "-fs",
+            "APFS",
+            "-layout",
+            "NONE",
+            "-srcfolder",
+            mountpoint,
+        ]
+        if _have_passwordless_sudo():
+            create_cmd.extend(["-copyuid", "root"])
+        create_cmd.append(ramdisk_custom)
         run(
-            [
-                "sudo",
-                "hdiutil",
-                "create",
-                "-size",
-                "254m",
-                "-imagekey",
-                "diskimage-class=CRawDiskImage",
-                "-format",
-                "UDZO",
-                "-fs",
-                "APFS",
-                "-layout",
-                "NONE",
-                "-srcfolder",
-                mountpoint,
-                "-copyuid",
-                "root",
-                ramdisk_custom,
-            ]
+            maybe_sudo(create_cmd)
         )
-        run(["sudo", "hdiutil", "detach", "-force", mountpoint])
+        run(maybe_sudo(["hdiutil", "detach", "-force", mountpoint]))
 
         # Mount expanded, inject SSH
         print("  Mounting expanded ramdisk...")
         run(
-            [
-                "sudo",
-                "hdiutil",
-                "attach",
-                "-mountpoint",
-                mountpoint,
-                ramdisk_custom,
-                "-owners",
-                "off",
-            ]
+            maybe_sudo(
+                [
+                    "hdiutil",
+                    "attach",
+                    "-mountpoint",
+                    mountpoint,
+                    ramdisk_custom,
+                    "-owners",
+                    "off",
+                ]
+            )
         )
 
         print("  Injecting SSH tools...")
         ssh_tar = os.path.join(input_dir, "ssh.tar.gz")
-        run(["sudo", gtar_bin, "-x", "--no-overwrite-dir", "-f", ssh_tar, "-C", mountpoint])
+        run(
+            maybe_sudo(
+                [gtar_bin, "-x", "--no-overwrite-dir", "-f", ssh_tar, "-C", mountpoint]
+            )
+        )
 
         # Remove unnecessary files
         for rel_path in RAMDISK_REMOVE:
@@ -369,11 +475,12 @@ def build_ramdisk(restore_dir, im4m_path, vm_dir, input_dir, output_dir, temp_di
 
     finally:
         subprocess.run(
-            ["sudo", "hdiutil", "detach", "-force", mountpoint], capture_output=True
+            maybe_sudo(["hdiutil", "detach", "-force", mountpoint]),
+            capture_output=True,
         )
 
     # Shrink and sign ramdisk
-    run(["sudo", "hdiutil", "resize", "-sectors", "min", ramdisk_custom])
+    run(maybe_sudo(["hdiutil", "resize", "-sectors", "min", ramdisk_custom]))
 
     print("  Signing ramdisk...")
     rd_im4p = os.path.join(temp_dir, "ramdisk.im4p")
@@ -573,15 +680,27 @@ def main():
         ],
         "kernelcache",
     )
-    kc_raw = os.path.join(temp_dir, "kcache.raw")
-    im4p_obj, data, original_raw = extract_to_raw(kc_src, kc_raw)
-    print(f"  format: IM4P, {len(data)} bytes")
-    kc_im4p = os.path.join(temp_dir, "krnl.im4p")
-    _save_im4p_with_payp(kc_im4p, KERNEL_FOURCC, data, original_raw)
-    sign_img4(
-        kc_im4p, os.path.join(output_dir, "krnl.img4"), im4m_path
+    kc_ramdisk_src = derive_ramdisk_kernel_source(kc_src, temp_dir)
+    if kc_ramdisk_src:
+        print(f"  building {RAMDISK_KERNEL_IMG4} from ramdisk kernel source")
+        build_kernel_img4(
+            kc_ramdisk_src,
+            output_dir,
+            temp_dir,
+            im4m_path,
+            RAMDISK_KERNEL_IMG4,
+            "kcache_ramdisk",
+        )
+        print("  building krnl.img4 from restore kernel")
+
+    build_kernel_img4(
+        kc_src,
+        output_dir,
+        temp_dir,
+        im4m_path,
+        "krnl.img4",
+        "kcache",
     )
-    print(f"  [+] krnl.img4")
 
     # ── 8. Ramdisk + Trustcache ──────────────────────────────────
     print(f"\n{'=' * 60}")
