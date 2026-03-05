@@ -147,3 +147,26 @@ return 0;
 ## Evidence Appendix
 - Detailed addresses, xrefs, and rationale are preserved in the existing analysis sections above.
 - For byte-for-byte patch details, refer to the patch-site and call-trace subsections in this file.
+
+## Runtime + IDA Verification (2026-03-05)
+
+- Verification timestamp (UTC): `2026-03-05T14:28:00.800033+00:00`
+- Kernel input: `/Users/qaq/Documents/Firmwares/PCC-CloudOS-26.3-23D128/kernelcache.research.vphone600`
+- Base VA: `0xFFFFFE0007004000`
+- Runtime status: `hit` (9 patch writes, method_return=True)
+- Included in `KernelJBPatcher.find_all()`: `False`
+- IDA mapping: `1/9` points in recognized functions; `8` points are code-cave/data-table writes.
+- IDA mapping status: `ok` (IDA runtime mapping loaded.)
+- IDA function sample: `__Z25_cred_label_update_execveP5ucredS0_P4procP5vnodexS4_P5labelS6_S6_PjPvmPi`
+- Verdict: `questionable`
+- Recommendation: Hit is valid but patch is inactive in find_all(); enable only after staged validation.
+- Key verified points:
+- `0xFFFFFE0007AC0F00` (`code-cave/data`): shellcode+0 [_cred_label_update_execve] | `00000000 -> e00740f9`
+- `0xFFFFFE0007AC0F04` (`code-cave/data`): shellcode+4 [_cred_label_update_execve] | `00000000 -> 010040b9`
+- `0xFFFFFE0007AC0F08` (`code-cave/data`): shellcode+8 [_cred_label_update_execve] | `00000000 -> 21000632`
+- `0xFFFFFE0007AC0F0C` (`code-cave/data`): shellcode+12 [_cred_label_update_execve] | `00000000 -> 210c0032`
+- `0xFFFFFE0007AC0F10` (`code-cave/data`): shellcode+16 [_cred_label_update_execve] | `00000000 -> 21641212`
+- `0xFFFFFE0007AC0F14` (`code-cave/data`): shellcode+20 [_cred_label_update_execve] | `00000000 -> 010000b9`
+- Artifacts: `research/kernel_patch_jb/runtime_verification/runtime_verification_report.json`
+- Artifacts: `research/kernel_patch_jb/runtime_verification/ida_runtime_patch_points.json`
+<!-- END_RUNTIME_IDA_VERIFICATION_2026_03_05 -->

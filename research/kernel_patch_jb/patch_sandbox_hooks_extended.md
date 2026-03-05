@@ -111,3 +111,27 @@ int hook_X(args...) {
 ## Evidence Appendix
 - Detailed addresses, xrefs, and rationale are preserved in the existing analysis sections above.
 - For byte-for-byte patch details, refer to the patch-site and call-trace subsections in this file.
+
+## Runtime + IDA Verification (2026-03-05)
+
+- Verification timestamp (UTC): `2026-03-05T14:28:00.800033+00:00`
+- Kernel input: `/Users/qaq/Documents/Firmwares/PCC-CloudOS-26.3-23D128/kernelcache.research.vphone600`
+- Base VA: `0xFFFFFE0007004000`
+- Runtime status: `hit` (52 patch writes, method_return=True)
+- Included in `KernelJBPatcher.find_all()`: `True`
+- IDA mapping: `52/52` points in recognized functions; `0` points are code-cave/data-table writes.
+- IDA mapping status: `ok` (IDA runtime mapping loaded.)
+- IDA function sample: `_hook_vnode_check_create`, `_hook_vnode_check_exec`, `_hook_vnode_check_unlink`, `sub_FFFFFE00093B3B18`, `sub_FFFFFE00093B711C`, `sub_FFFFFE00093B7404`
+- Verdict: `valid`
+- Recommendation: Keep enabled for this kernel build; continue monitoring for pattern drift.
+- Risk note: broad policy bypass / syscall or hook redirection; regression blast radius is high.
+- Key verified points:
+- `0xFFFFFE00093B3B18` (`sub_FFFFFE00093B3B18`): mov x0,#0 [_hook_vnode_check_fsgetpath] | `7f2303d5 -> 000080d2`
+- `0xFFFFFE00093B3B1C` (`sub_FFFFFE00093B3B18`): ret [_hook_vnode_check_fsgetpath] | `f44fbea9 -> c0035fd6`
+- `0xFFFFFE00093B5100` (`_hook_vnode_check_unlink`): mov x0,#0 [_hook_vnode_check_unlink] | `7f2303d5 -> 000080d2`
+- `0xFFFFFE00093B5104` (`_hook_vnode_check_unlink`): ret [_hook_vnode_check_unlink] | `e923ba6d -> c0035fd6`
+- `0xFFFFFE00093B53D8` (`_hook_vnode_check_unlink`): mov x0,#0 [_hook_vnode_check_truncate] | `7f2303d5 -> 000080d2`
+- `0xFFFFFE00093B53DC` (`_hook_vnode_check_unlink`): ret [_hook_vnode_check_truncate] | `fc6fbea9 -> c0035fd6`
+- Artifacts: `research/kernel_patch_jb/runtime_verification/runtime_verification_report.json`
+- Artifacts: `research/kernel_patch_jb/runtime_verification/ida_runtime_patch_points.json`
+<!-- END_RUNTIME_IDA_VERIFICATION_2026_03_05 -->

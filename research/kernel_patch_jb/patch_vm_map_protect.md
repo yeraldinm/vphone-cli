@@ -104,3 +104,21 @@ goto guarded_path;   // unconditional
 ## Evidence Appendix
 - Detailed addresses, xrefs, and rationale are preserved in the existing analysis sections above.
 - For byte-for-byte patch details, refer to the patch-site and call-trace subsections in this file.
+
+## Runtime + IDA Verification (2026-03-05)
+
+- Verification timestamp (UTC): `2026-03-05T14:28:00.800033+00:00`
+- Kernel input: `/Users/qaq/Documents/Firmwares/PCC-CloudOS-26.3-23D128/kernelcache.research.vphone600`
+- Base VA: `0xFFFFFE0007004000`
+- Runtime status: `hit` (1 patch writes, method_return=True)
+- Included in `KernelJBPatcher.find_all()`: `False`
+- IDA mapping: `1/1` points in recognized functions; `0` points are code-cave/data-table writes.
+- IDA mapping status: `ok` (IDA runtime mapping loaded.)
+- IDA function sample: `vm_map_protect`
+- Verdict: `questionable`
+- Recommendation: Hit is valid but patch is inactive in find_all(); enable only after staged validation.
+- Key verified points:
+- `0xFFFFFE0007BD09A8` (`vm_map_protect`): b #0x48C [_vm_map_protect] | `782400b7 -> 23010014`
+- Artifacts: `research/kernel_patch_jb/runtime_verification/runtime_verification_report.json`
+- Artifacts: `research/kernel_patch_jb/runtime_verification/ida_runtime_patch_points.json`
+<!-- END_RUNTIME_IDA_VERIFICATION_2026_03_05 -->

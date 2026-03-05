@@ -107,3 +107,26 @@ return 0;
 ## Evidence Appendix
 - Detailed addresses, xrefs, and rationale are preserved in the existing analysis sections above.
 - For byte-for-byte patch details, refer to the patch-site and call-trace subsections in this file.
+
+## Runtime + IDA Verification (2026-03-05)
+
+- Verification timestamp (UTC): `2026-03-05T14:28:00.800033+00:00`
+- Kernel input: `/Users/qaq/Documents/Firmwares/PCC-CloudOS-26.3-23D128/kernelcache.research.vphone600`
+- Base VA: `0xFFFFFE0007004000`
+- Runtime status: `hit` (35 patch writes, method_return=True)
+- Included in `KernelJBPatcher.find_all()`: `False`
+- IDA mapping: `0/35` points in recognized functions; `35` points are code-cave/data-table writes.
+- IDA mapping status: `ok` (IDA runtime mapping loaded.)
+- Verdict: `questionable`
+- Recommendation: Gate behind explicit feature flag; enable only with targeted boot/runtime regression testing.
+- Risk note: broad policy bypass / syscall or hook redirection; regression blast radius is high.
+- Key verified points:
+- `0xFFFFFE000774E5A0` (`code-cave/data`): sysent[439].sy_call = cave 0xABD720 (auth rebase, div=0xBCAD, next=2) [kcall10] | `0ccd0701adbc1080 -> 20d7ab00adbc1080`
+- `0xFFFFFE000774E5B0` (`code-cave/data`): sysent[439].sy_return_type = 7 [kcall10] | `01000000 -> 07000000`
+- `0xFFFFFE000774E5B4` (`code-cave/data`): sysent[439].sy_narg=8,sy_arg_bytes=0x20 [kcall10] | `03000c00 -> 08002000`
+- `0xFFFFFE0007AC1720` (`code-cave/data`): shellcode+0 [kcall10] | `00000000 -> ea2340f9`
+- `0xFFFFFE0007AC1724` (`code-cave/data`): shellcode+4 [kcall10] | `00000000 -> 400540a9`
+- `0xFFFFFE0007AC1728` (`code-cave/data`): shellcode+8 [kcall10] | `00000000 -> 420d41a9`
+- Artifacts: `research/kernel_patch_jb/runtime_verification/runtime_verification_report.json`
+- Artifacts: `research/kernel_patch_jb/runtime_verification/ida_runtime_patch_points.json`
+<!-- END_RUNTIME_IDA_VERIFICATION_2026_03_05 -->

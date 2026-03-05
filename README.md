@@ -211,6 +211,45 @@ make fw_patch
 
 Our patches are applied via binary analysis, not static offsets, so newer versions should work. If something breaks, ask AI for help.
 
+## JB Runtime Verification
+
+You can run the jailbreak kernel patch-position verifier directly against a decompressed/extracted kernel file:
+
+```bash
+make jb_verify_runtime KERNEL_PATH=/path/to/kernelcache.research.vphone600 WORKERS=8
+```
+
+Artifacts are written to:
+
+```text
+research/kernel_patch_jb/runtime_verification/
+```
+
+Refresh the per-patch document tails from the latest runtime report:
+
+```bash
+make jb_update_runtime_docs
+```
+
+`KernelJBPatcher` scheduler is now safe-by-default and supports env-gated expansion:
+
+```bash
+# Enable validated optional methods not in default plan
+export VPHONE_JB_ENABLE_OPTIONAL=1
+
+# Enable high-risk methods (hook/kcall style) explicitly
+export VPHONE_JB_ENABLE_HIGH_RISK=1
+
+# Force-include specific methods
+export VPHONE_JB_EXTRA_METHODS=patch_vm_map_protect,patch_task_for_pid
+
+# Force-disable specific methods
+export VPHONE_JB_DISABLE_METHODS=patch_sandbox_hooks_extended
+
+# Allow methods currently marked as no-hit
+export VPHONE_JB_ALLOW_NOHIT=1
+```
+
 ## Acknowledgements
 
 - [wh1te4ever/super-tart-vphone-writeup](https://github.com/wh1te4ever/super-tart-vphone-writeup)

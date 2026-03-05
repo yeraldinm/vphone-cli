@@ -9,6 +9,8 @@ MEMORY      ?= 8192
 DISK_SIZE   ?= 64
 CFW_INPUT   ?= cfw_input
 BASE_PATCH  ?=
+KERNEL_PATH ?=
+WORKERS     ?= 8
 
 # ─── Build info ──────────────────────────────────────────────────
 GIT_HASH    := $(shell git rev-parse --short HEAD 2>/dev/null || echo "unknown")
@@ -79,12 +81,18 @@ help:
 	@echo "  make testing_exec            Quick test flow (prepare -> patch_<base> -> build/send -> boot_dfu)"
 	@echo "    Options: BASE_PATCH=normal|dev|jb"
 	@echo ""
+	@echo "Verification:"
+	@echo "  make jb_verify_runtime       Run JB runtime patch-position verification on a kernel file"
+	@echo "    Options: KERNEL_PATH=...   Path to kernelcache (raw or IM4P)"
+	@echo "             WORKERS=8         Parallel workers for verification"
+	@echo "  make jb_update_runtime_docs  Re-append runtime verification sections to JB patch docs"
+	@echo ""
 	@echo "CFW:"
 	@echo "  make cfw_install             Install CFW mods via SSH"
 	@echo "  make cfw_install_dev         Install CFW mods via SSH (dev mode)"
 	@echo "  make cfw_install_jb          Install CFW + JB extensions (jetsam/procursus/basebin)"
 	@echo ""
-	@echo "Variables: VM_DIR=$(VM_DIR) CPU=$(CPU) MEMORY=$(MEMORY) DISK_SIZE=$(DISK_SIZE) BASE_PATCH=$(if $(BASE_PATCH),$(BASE_PATCH),jb)"
+	@echo "Variables: VM_DIR=$(VM_DIR) CPU=$(CPU) MEMORY=$(MEMORY) DISK_SIZE=$(DISK_SIZE) BASE_PATCH=$(if $(BASE_PATCH),$(BASE_PATCH),jb) KERNEL_PATH=$(KERNEL_PATH) WORKERS=$(WORKERS)"
 
 # ═══════════════════════════════════════════════════════════════════
 # Setup
@@ -224,7 +232,7 @@ restore:
 # Ramdisk
 # ═══════════════════════════════════════════════════════════════════
 
-.PHONY: ramdisk_build ramdisk_send testing_ramdisk_build testing_ramdisk_send testing_checkpoint_save testing_exec testing_kernel_patch testing_c23_bisect
+.PHONY: ramdisk_build ramdisk_send testing_ramdisk_build testing_ramdisk_send testing_checkpoint_save testing_exec testing_kernel_patch testing_c23_bisect jb_verify_runtime jb_update_runtime_docs
 
 ramdisk_build:
 	cd $(VM_DIR) && $(PYTHON) "$(CURDIR)/$(SCRIPTS)/ramdisk_build.py" .
@@ -255,6 +263,17 @@ testing_kernel_patch:
 
 testing_c23_bisect:
 	cd $(VM_DIR) && $(PYTHON) "$(CURDIR)/$(SCRIPTS)/testing_c23_bisect.py" . $(VARIANT)
+
+jb_verify_runtime:
+	@if [ -z "$(strip $(KERNEL_PATH))" ]; then \
+		echo "Error: KERNEL_PATH is required"; \
+		echo "  Example: make jb_verify_runtime KERNEL_PATH=/path/to/kernelcache.research.vphone600"; \
+		exit 1; \
+	fi
+	$(PYTHON) "$(CURDIR)/$(SCRIPTS)/verify_jb_patch_positions.py" "$(KERNEL_PATH)" --workers "$(WORKERS)"
+
+jb_update_runtime_docs:
+	$(PYTHON) "$(CURDIR)/$(SCRIPTS)/update_jb_docs_with_runtime_verification.py"
 
 # ═══════════════════════════════════════════════════════════════════
 # CFW
