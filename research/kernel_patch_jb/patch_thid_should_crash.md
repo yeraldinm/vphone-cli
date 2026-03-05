@@ -152,17 +152,21 @@ return 1;
 
 ## Runtime + IDA Verification (2026-03-05)
 
-- Verification timestamp (UTC): `2026-03-05T14:28:00.800033+00:00`
+- Verification timestamp (UTC): `2026-03-05T14:55:58.795709+00:00`
 - Kernel input: `/Users/qaq/Documents/Firmwares/PCC-CloudOS-26.3-23D128/kernelcache.research.vphone600`
 - Base VA: `0xFFFFFE0007004000`
 - Runtime status: `hit` (1 patch writes, method_return=True)
 - Included in `KernelJBPatcher.find_all()`: `False`
 - IDA mapping: `0/1` points in recognized functions; `1` points are code-cave/data-table writes.
 - IDA mapping status: `ok` (IDA runtime mapping loaded.)
+- Call-chain mapping status: `ok` (IDA call-chain report loaded.)
+- Call-chain validation: `0` function nodes, `0` patch-point VAs.
 - Verdict: `questionable`
 - Recommendation: Hit is valid but patch is inactive in find_all(); enable only after staged validation.
 - Key verified points:
 - `0xFFFFFE000768EB48` (`code-cave/data`): zero [_thid_should_crash] | `01000000 -> 00000000`
 - Artifacts: `research/kernel_patch_jb/runtime_verification/runtime_verification_report.json`
 - Artifacts: `research/kernel_patch_jb/runtime_verification/ida_runtime_patch_points.json`
+- Artifacts: `research/kernel_patch_jb/runtime_verification/ida_patch_chain_report.json`
+- Artifacts: `research/kernel_patch_jb/runtime_verification/ida_patch_chain_report.md`
 <!-- END_RUNTIME_IDA_VERIFICATION_2026_03_05 -->

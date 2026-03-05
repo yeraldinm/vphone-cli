@@ -164,14 +164,19 @@ int proc_security_policy(...) {
 
 ## Runtime + IDA Verification (2026-03-05)
 
-- Verification timestamp (UTC): `2026-03-05T14:28:00.800033+00:00`
+- Verification timestamp (UTC): `2026-03-05T14:55:58.795709+00:00`
 - Kernel input: `/Users/qaq/Documents/Firmwares/PCC-CloudOS-26.3-23D128/kernelcache.research.vphone600`
 - Base VA: `0xFFFFFE0007004000`
 - Runtime status: `hit` (2 patch writes, method_return=True)
 - Included in `KernelJBPatcher.find_all()`: `True`
 - IDA mapping: `2/2` points in recognized functions; `0` points are code-cave/data-table writes.
 - IDA mapping status: `ok` (IDA runtime mapping loaded.)
+- Call-chain mapping status: `ok` (IDA call-chain report loaded.)
+- Call-chain validation: `1` function nodes, `2` patch-point VAs.
 - IDA function sample: `sub_FFFFFE00080705F0`
+- Chain function sample: `sub_FFFFFE00080705F0`
+- Caller sample: `proc_info_internal`, `sub_FFFFFE000806DED8`, `sub_FFFFFE000806E9E8`, `sub_FFFFFE000806F414`, `sub_FFFFFE000806FACC`
+- Callee sample: `_enable_preemption_underflow`, `sub_FFFFFE0007B84334`, `sub_FFFFFE0007C64A3C`, `sub_FFFFFE0007FCA008`, `sub_FFFFFE00080705F0`, `sub_FFFFFE00082DD990`
 - Verdict: `valid`
 - Recommendation: Keep enabled for this kernel build; continue monitoring for pattern drift.
 - Key verified points:
@@ -179,4 +184,6 @@ int proc_security_policy(...) {
 - `0xFFFFFE00080705F4` (`sub_FFFFFE00080705F0`): ret [_proc_security_policy] | `f85fbca9 -> c0035fd6`
 - Artifacts: `research/kernel_patch_jb/runtime_verification/runtime_verification_report.json`
 - Artifacts: `research/kernel_patch_jb/runtime_verification/ida_runtime_patch_points.json`
+- Artifacts: `research/kernel_patch_jb/runtime_verification/ida_patch_chain_report.json`
+- Artifacts: `research/kernel_patch_jb/runtime_verification/ida_patch_chain_report.md`
 <!-- END_RUNTIME_IDA_VERIFICATION_2026_03_05 -->

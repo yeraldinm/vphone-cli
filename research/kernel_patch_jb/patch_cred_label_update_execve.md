@@ -150,23 +150,27 @@ return 0;
 
 ## Runtime + IDA Verification (2026-03-05)
 
-- Verification timestamp (UTC): `2026-03-05T14:28:00.800033+00:00`
+- Verification timestamp (UTC): `2026-03-05T14:55:58.795709+00:00`
 - Kernel input: `/Users/qaq/Documents/Firmwares/PCC-CloudOS-26.3-23D128/kernelcache.research.vphone600`
 - Base VA: `0xFFFFFE0007004000`
-- Runtime status: `hit` (9 patch writes, method_return=True)
-- Included in `KernelJBPatcher.find_all()`: `False`
-- IDA mapping: `1/9` points in recognized functions; `8` points are code-cave/data-table writes.
+- Runtime status: `hit` (2 patch writes, method_return=True)
+- Included in `KernelJBPatcher.find_all()`: `True`
+- IDA mapping: `2/2` points in recognized functions; `0` points are code-cave/data-table writes.
 - IDA mapping status: `ok` (IDA runtime mapping loaded.)
+- Call-chain mapping status: `ok` (IDA call-chain report loaded.)
+- Call-chain validation: `1` function nodes, `3` patch-point VAs.
 - IDA function sample: `__Z25_cred_label_update_execveP5ucredS0_P4procP5vnodexS4_P5labelS6_S6_PjPvmPi`
-- Verdict: `questionable`
-- Recommendation: Hit is valid but patch is inactive in find_all(); enable only after staged validation.
+- Chain function sample: `__Z25_cred_label_update_execveP5ucredS0_P4procP5vnodexS4_P5labelS6_S6_PjPvmPi`
+- Caller sample: `__ZL35_initializeAppleMobileFileIntegrityv`
+- Callee sample: `__Z25_cred_label_update_execveP5ucredS0_P4procP5vnodexS4_P5labelS6_S6_PjPvmPi`, `__ZN24AppleMobileFileIntegrity27submitAuxiliaryInfoAnalyticEP5vnodeP7cs_blob`, `sub_FFFFFE0007B4EA8C`, `sub_FFFFFE0007CD7750`, `sub_FFFFFE0007CD7760`, `sub_FFFFFE0007F8C478`
+- Verdict: `valid`
+- Recommendation: Keep enabled for this kernel build; continue monitoring for pattern drift.
+- Policy note: method is in the low-risk optimized set (validated hit on this kernel).
 - Key verified points:
-- `0xFFFFFE0007AC0F00` (`code-cave/data`): shellcode+0 [_cred_label_update_execve] | `00000000 -> e00740f9`
-- `0xFFFFFE0007AC0F04` (`code-cave/data`): shellcode+4 [_cred_label_update_execve] | `00000000 -> 010040b9`
-- `0xFFFFFE0007AC0F08` (`code-cave/data`): shellcode+8 [_cred_label_update_execve] | `00000000 -> 21000632`
-- `0xFFFFFE0007AC0F0C` (`code-cave/data`): shellcode+12 [_cred_label_update_execve] | `00000000 -> 210c0032`
-- `0xFFFFFE0007AC0F10` (`code-cave/data`): shellcode+16 [_cred_label_update_execve] | `00000000 -> 21641212`
-- `0xFFFFFE0007AC0F14` (`code-cave/data`): shellcode+20 [_cred_label_update_execve] | `00000000 -> 010000b9`
+- `0xFFFFFE000864DF00` (`__Z25_cred_label_update_execveP5ucredS0_P4procP5vnodexS4_P5labelS6_S6_PjPvmPi`): mov x0,xzr [_cred_label_update_execve low-risk] | `ff4302d1 -> e0031faa`
+- `0xFFFFFE000864DF04` (`__Z25_cred_label_update_execveP5ucredS0_P4procP5vnodexS4_P5labelS6_S6_PjPvmPi`): retab [_cred_label_update_execve low-risk] | `fc6f03a9 -> ff0f5fd6`
 - Artifacts: `research/kernel_patch_jb/runtime_verification/runtime_verification_report.json`
 - Artifacts: `research/kernel_patch_jb/runtime_verification/ida_runtime_patch_points.json`
+- Artifacts: `research/kernel_patch_jb/runtime_verification/ida_patch_chain_report.json`
+- Artifacts: `research/kernel_patch_jb/runtime_verification/ida_patch_chain_report.md`
 <!-- END_RUNTIME_IDA_VERIFICATION_2026_03_05 -->

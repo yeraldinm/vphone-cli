@@ -110,18 +110,25 @@ if ((perm_flags & BIT0) == 0) {
 
 ## Runtime + IDA Verification (2026-03-05)
 
-- Verification timestamp (UTC): `2026-03-05T14:28:00.800033+00:00`
+- Verification timestamp (UTC): `2026-03-05T14:55:58.795709+00:00`
 - Kernel input: `/Users/qaq/Documents/Firmwares/PCC-CloudOS-26.3-23D128/kernelcache.research.vphone600`
 - Base VA: `0xFFFFFE0007004000`
 - Runtime status: `hit` (1 patch writes, method_return=True)
 - Included in `KernelJBPatcher.find_all()`: `False`
 - IDA mapping: `1/1` points in recognized functions; `0` points are code-cave/data-table writes.
 - IDA mapping status: `ok` (IDA runtime mapping loaded.)
+- Call-chain mapping status: `ok` (IDA call-chain report loaded.)
+- Call-chain validation: `1` function nodes, `1` patch-point VAs.
 - IDA function sample: `__ZL16verifyPermission16IONVRAMOperationPKhPKcbb`
+- Chain function sample: `__ZL16verifyPermission16IONVRAMOperationPKhPKcbb`
+- Caller sample: `__ZN16IONVRAMV3Handler17setEntryForRemoveEP18nvram_v3_var_entryb`, `__ZN9IODTNVRAM26setPropertyWithGUIDAndNameEPKhPKcP8OSObject`, `sub_FFFFFE0008240970`, `sub_FFFFFE0008241614`, `sub_FFFFFE0008241EDC`, `sub_FFFFFE0008243850`
+- Callee sample: `__ZL16verifyPermission16IONVRAMOperationPKhPKcbb`, `__ZN12IOUserClient18clientHasPrivilegeEPvPKc`, `sub_FFFFFE0007AC5830`, `sub_FFFFFE0007B840E0`, `sub_FFFFFE0007B84C5C`, `sub_FFFFFE0007C2A1E8`
 - Verdict: `questionable`
 - Recommendation: Hit is valid but patch is inactive in find_all(); enable only after staged validation.
 - Key verified points:
 - `0xFFFFFE0008240C24` (`__ZL16verifyPermission16IONVRAMOperationPKhPKcbb`): NOP [verifyPermission NVRAM] | `78151037 -> 1f2003d5`
 - Artifacts: `research/kernel_patch_jb/runtime_verification/runtime_verification_report.json`
 - Artifacts: `research/kernel_patch_jb/runtime_verification/ida_runtime_patch_points.json`
+- Artifacts: `research/kernel_patch_jb/runtime_verification/ida_patch_chain_report.json`
+- Artifacts: `research/kernel_patch_jb/runtime_verification/ida_patch_chain_report.md`
 <!-- END_RUNTIME_IDA_VERIFICATION_2026_03_05 -->

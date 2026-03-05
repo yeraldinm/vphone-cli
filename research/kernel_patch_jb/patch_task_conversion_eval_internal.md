@@ -115,18 +115,25 @@ if (true) goto allow;   // compare neutralized
 
 ## Runtime + IDA Verification (2026-03-05)
 
-- Verification timestamp (UTC): `2026-03-05T14:28:00.800033+00:00`
+- Verification timestamp (UTC): `2026-03-05T14:55:58.795709+00:00`
 - Kernel input: `/Users/qaq/Documents/Firmwares/PCC-CloudOS-26.3-23D128/kernelcache.research.vphone600`
 - Base VA: `0xFFFFFE0007004000`
 - Runtime status: `hit` (1 patch writes, method_return=True)
 - Included in `KernelJBPatcher.find_all()`: `True`
 - IDA mapping: `1/1` points in recognized functions; `0` points are code-cave/data-table writes.
 - IDA mapping status: `ok` (IDA runtime mapping loaded.)
+- Call-chain mapping status: `ok` (IDA call-chain report loaded.)
+- Call-chain validation: `1` function nodes, `1` patch-point VAs.
 - IDA function sample: `sub_FFFFFE0007B10334`
+- Chain function sample: `sub_FFFFFE0007B10334`
+- Caller sample: `sub_FFFFFE0007B10118`, `sub_FFFFFE0007B109C0`, `sub_FFFFFE0007B10E70`, `sub_FFFFFE0007B11B1C`, `sub_FFFFFE0007B12200`, `sub_FFFFFE0007B87398`
+- Callee sample: `os_ref_panic_underflow`, `sub_FFFFFE0007AE3BB8`, `sub_FFFFFE0007B0FF2C`, `sub_FFFFFE0007B10334`, `sub_FFFFFE0007B1EEE0`, `sub_FFFFFE0007B48C00`
 - Verdict: `valid`
 - Recommendation: Keep enabled for this kernel build; continue monitoring for pattern drift.
 - Key verified points:
 - `0xFFFFFE0007B10400` (`sub_FFFFFE0007B10334`): cmp xzr,xzr [_task_conversion_eval_internal] | `3f0100eb -> ff031feb`
 - Artifacts: `research/kernel_patch_jb/runtime_verification/runtime_verification_report.json`
 - Artifacts: `research/kernel_patch_jb/runtime_verification/ida_runtime_patch_points.json`
+- Artifacts: `research/kernel_patch_jb/runtime_verification/ida_patch_chain_report.json`
+- Artifacts: `research/kernel_patch_jb/runtime_verification/ida_patch_chain_report.md`
 <!-- END_RUNTIME_IDA_VERIFICATION_2026_03_05 -->

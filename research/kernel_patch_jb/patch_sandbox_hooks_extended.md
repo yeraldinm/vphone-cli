@@ -114,17 +114,21 @@ int hook_X(args...) {
 
 ## Runtime + IDA Verification (2026-03-05)
 
-- Verification timestamp (UTC): `2026-03-05T14:28:00.800033+00:00`
+- Verification timestamp (UTC): `2026-03-05T14:55:58.795709+00:00`
 - Kernel input: `/Users/qaq/Documents/Firmwares/PCC-CloudOS-26.3-23D128/kernelcache.research.vphone600`
 - Base VA: `0xFFFFFE0007004000`
 - Runtime status: `hit` (52 patch writes, method_return=True)
 - Included in `KernelJBPatcher.find_all()`: `True`
 - IDA mapping: `52/52` points in recognized functions; `0` points are code-cave/data-table writes.
 - IDA mapping status: `ok` (IDA runtime mapping loaded.)
+- Call-chain mapping status: `ok` (IDA call-chain report loaded.)
+- Call-chain validation: `14` function nodes, `52` patch-point VAs.
 - IDA function sample: `_hook_vnode_check_create`, `_hook_vnode_check_exec`, `_hook_vnode_check_unlink`, `sub_FFFFFE00093B3B18`, `sub_FFFFFE00093B711C`, `sub_FFFFFE00093B7404`
+- Chain function sample: `_hook_vnode_check_create`, `_hook_vnode_check_exec`, `_hook_vnode_check_unlink`, `sub_FFFFFE00093B3B18`, `sub_FFFFFE00093B711C`, `sub_FFFFFE00093B7404`
+- Caller sample: `_hook_vnode_check_create`, `_hook_vnode_check_rename`, `sub_FFFFFE00093B39C0`, `sub_FFFFFE00093B711C`, `sub_FFFFFE00093B7404`, `sub_FFFFFE00093B7560`
+- Callee sample: `_hook_vnode_check_clone`, `_hook_vnode_check_create`, `_hook_vnode_check_exec`, `_hook_vnode_check_unlink`, `_link_privilege_escalation_check`, `_rootless_forbid_xattr`
 - Verdict: `valid`
 - Recommendation: Keep enabled for this kernel build; continue monitoring for pattern drift.
-- Risk note: broad policy bypass / syscall or hook redirection; regression blast radius is high.
 - Key verified points:
 - `0xFFFFFE00093B3B18` (`sub_FFFFFE00093B3B18`): mov x0,#0 [_hook_vnode_check_fsgetpath] | `7f2303d5 -> 000080d2`
 - `0xFFFFFE00093B3B1C` (`sub_FFFFFE00093B3B18`): ret [_hook_vnode_check_fsgetpath] | `f44fbea9 -> c0035fd6`
@@ -134,4 +138,6 @@ int hook_X(args...) {
 - `0xFFFFFE00093B53DC` (`_hook_vnode_check_unlink`): ret [_hook_vnode_check_truncate] | `fc6fbea9 -> c0035fd6`
 - Artifacts: `research/kernel_patch_jb/runtime_verification/runtime_verification_report.json`
 - Artifacts: `research/kernel_patch_jb/runtime_verification/ida_runtime_patch_points.json`
+- Artifacts: `research/kernel_patch_jb/runtime_verification/ida_patch_chain_report.json`
+- Artifacts: `research/kernel_patch_jb/runtime_verification/ida_patch_chain_report.md`
 <!-- END_RUNTIME_IDA_VERIFICATION_2026_03_05 -->

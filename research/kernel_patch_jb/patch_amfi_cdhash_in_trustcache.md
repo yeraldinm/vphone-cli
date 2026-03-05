@@ -171,14 +171,19 @@ return 1;
 
 ## Runtime + IDA Verification (2026-03-05)
 
-- Verification timestamp (UTC): `2026-03-05T14:28:00.800033+00:00`
+- Verification timestamp (UTC): `2026-03-05T14:55:58.795709+00:00`
 - Kernel input: `/Users/qaq/Documents/Firmwares/PCC-CloudOS-26.3-23D128/kernelcache.research.vphone600`
 - Base VA: `0xFFFFFE0007004000`
 - Runtime status: `hit` (4 patch writes, method_return=True)
 - Included in `KernelJBPatcher.find_all()`: `True`
 - IDA mapping: `4/4` points in recognized functions; `0` points are code-cave/data-table writes.
 - IDA mapping status: `ok` (IDA runtime mapping loaded.)
+- Call-chain mapping status: `ok` (IDA call-chain report loaded.)
+- Call-chain validation: `1` function nodes, `4` patch-point VAs.
 - IDA function sample: `sub_FFFFFE0008645B10`
+- Chain function sample: `sub_FFFFFE0008645B10`
+- Caller sample: `__Z14tokenIsTrusted13audit_token_t`, `__Z29isConstraintCategoryEnforcing20ConstraintCategory_t`, `__ZL15_policy_syscallP4prociy__FFFFFE00086514F8`, `__ZL22_vnode_check_signatureP5vnodeP5labeliP7cs_blobPjS5_ijPPcPm`, `__ZN24AppleMobileFileIntegrity27submitAuxiliaryInfoAnalyticEP5vnodeP7cs_blob`, `sub_FFFFFE000864DC14`
+- Callee sample: `sub_FFFFFE0008006344`, `sub_FFFFFE0008645B10`, `sub_FFFFFE0008659D48`
 - Verdict: `valid`
 - Recommendation: Keep enabled for this kernel build; continue monitoring for pattern drift.
 - Key verified points:
@@ -188,4 +193,6 @@ return 1;
 - `0xFFFFFE0008645B1C` (`sub_FFFFFE0008645B10`): ret [AMFIIsCDHashInTrustCache] | `fd7b02a9 -> c0035fd6`
 - Artifacts: `research/kernel_patch_jb/runtime_verification/runtime_verification_report.json`
 - Artifacts: `research/kernel_patch_jb/runtime_verification/ida_runtime_patch_points.json`
+- Artifacts: `research/kernel_patch_jb/runtime_verification/ida_patch_chain_report.json`
+- Artifacts: `research/kernel_patch_jb/runtime_verification/ida_patch_chain_report.md`
 <!-- END_RUNTIME_IDA_VERIFICATION_2026_03_05 -->

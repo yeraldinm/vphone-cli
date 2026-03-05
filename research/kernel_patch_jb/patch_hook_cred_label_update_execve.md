@@ -124,24 +124,27 @@ int cave(args...) {
 
 ## Runtime + IDA Verification (2026-03-05)
 
-- Verification timestamp (UTC): `2026-03-05T14:28:00.800033+00:00`
+- Verification timestamp (UTC): `2026-03-05T14:55:58.795709+00:00`
 - Kernel input: `/Users/qaq/Documents/Firmwares/PCC-CloudOS-26.3-23D128/kernelcache.research.vphone600`
 - Base VA: `0xFFFFFE0007004000`
-- Runtime status: `hit` (47 patch writes, method_return=True)
-- Included in `KernelJBPatcher.find_all()`: `False`
-- IDA mapping: `1/47` points in recognized functions; `46` points are code-cave/data-table writes.
+- Runtime status: `hit` (2 patch writes, method_return=True)
+- Included in `KernelJBPatcher.find_all()`: `True`
+- IDA mapping: `2/2` points in recognized functions; `0` points are code-cave/data-table writes.
 - IDA mapping status: `ok` (IDA runtime mapping loaded.)
+- Call-chain mapping status: `ok` (IDA call-chain report loaded.)
+- Call-chain validation: `1` function nodes, `2` patch-point VAs.
 - IDA function sample: `sub_FFFFFE00093D2CE4`
-- Verdict: `questionable`
-- Recommendation: Gate behind explicit feature flag; enable only with targeted boot/runtime regression testing.
-- Risk note: broad policy bypass / syscall or hook redirection; regression blast radius is high.
+- Chain function sample: `sub_FFFFFE00093D2CE4`
+- Caller sample: none
+- Callee sample: `__sfree_data`, `_hook_cred_label_update_execve`, `_sb_evaluate_internal`, `persona_put_and_unlock`, `proc_checkdeadrefs`, `sub_FFFFFE0007AC57A0`
+- Verdict: `valid`
+- Recommendation: Keep enabled for this kernel build; continue monitoring for pattern drift.
+- Policy note: method is in the low-risk optimized set (validated hit on this kernel).
 - Key verified points:
-- `0xFFFFFE0007AC1720` (`code-cave/data`): shellcode+0 [_hook_cred_label_update_execve] | `00000000 -> 7f2303d5`
-- `0xFFFFFE0007AC1724` (`code-cave/data`): shellcode+4 [_hook_cred_label_update_execve] | `00000000 -> 830500b4`
-- `0xFFFFFE0007AC1728` (`code-cave/data`): shellcode+8 [_hook_cred_label_update_execve] | `00000000 -> ff0310d1`
-- `0xFFFFFE0007AC172C` (`code-cave/data`): shellcode+12 [_hook_cred_label_update_execve] | `00000000 -> fd7b00a9`
-- `0xFFFFFE0007AC1730` (`code-cave/data`): shellcode+16 [_hook_cred_label_update_execve] | `00000000 -> e00701a9`
-- `0xFFFFFE0007AC1734` (`code-cave/data`): shellcode+20 [_hook_cred_label_update_execve] | `00000000 -> e20f02a9`
+- `0xFFFFFE00093D2CE8` (`sub_FFFFFE00093D2CE4`): mov x0,xzr [_hook_cred_label_update_execve low-risk] | `fc6fbaa9 -> e0031faa`
+- `0xFFFFFE00093D2CEC` (`sub_FFFFFE00093D2CE4`): retab [_hook_cred_label_update_execve low-risk] | `fa6701a9 -> ff0f5fd6`
 - Artifacts: `research/kernel_patch_jb/runtime_verification/runtime_verification_report.json`
 - Artifacts: `research/kernel_patch_jb/runtime_verification/ida_runtime_patch_points.json`
+- Artifacts: `research/kernel_patch_jb/runtime_verification/ida_patch_chain_report.json`
+- Artifacts: `research/kernel_patch_jb/runtime_verification/ida_patch_chain_report.md`
 <!-- END_RUNTIME_IDA_VERIFICATION_2026_03_05 -->

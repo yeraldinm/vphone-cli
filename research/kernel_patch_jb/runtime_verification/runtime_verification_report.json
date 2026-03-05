@@ -1,6 +1,6 @@
 {
   "meta": {
-    "generated_at_utc": "2026-03-05T14:44:59.935773+00:00",
+    "generated_at_utc": "2026-03-05T14:55:53.029710+00:00",
     "kernel_input": "/Users/qaq/Documents/Firmwares/PCC-CloudOS-26.3-23D128/kernelcache.research.vphone600",
     "kernel_format": "IM4P",
     "kernel_size_unpacked": 44089344,
@@ -170,7 +170,7 @@
       "status": "hit",
       "method_return": true,
       "patch_count": 4,
-      "duration_sec": 2.0787,
+      "duration_sec": 2.1063,
       "error": null,
       "patches": [
         {
@@ -253,7 +253,7 @@
       "status": "hit",
       "method_return": true,
       "patch_count": 1,
-      "duration_sec": 1.8324,
+      "duration_sec": 1.8737,
       "error": null,
       "patches": [
         {
@@ -282,7 +282,7 @@
       "status": "hit",
       "method_return": true,
       "patch_count": 1,
-      "duration_sec": 2.0089,
+      "duration_sec": 1.9794,
       "error": null,
       "patches": [
         {
@@ -311,7 +311,7 @@
       "status": "hit",
       "method_return": true,
       "patch_count": 1,
-      "duration_sec": 1.8314,
+      "duration_sec": 1.8238,
       "error": null,
       "patches": [
         {
@@ -340,7 +340,7 @@
       "status": "hit",
       "method_return": true,
       "patch_count": 2,
-      "duration_sec": 1.8307,
+      "duration_sec": 1.8675,
       "error": null,
       "patches": [
         {
@@ -387,7 +387,7 @@
       "status": "hit",
       "method_return": true,
       "patch_count": 1,
-      "duration_sec": 1.8403,
+      "duration_sec": 1.8348,
       "error": null,
       "patches": [
         {
@@ -416,7 +416,7 @@
       "status": "hit",
       "method_return": true,
       "patch_count": 2,
-      "duration_sec": 1.9394,
+      "duration_sec": 1.8813,
       "error": null,
       "patches": [
         {
@@ -463,7 +463,7 @@
       "status": "hit",
       "method_return": true,
       "patch_count": 1,
-      "duration_sec": 1.8947,
+      "duration_sec": 1.8405,
       "error": null,
       "patches": [
         {
@@ -492,7 +492,7 @@
       "status": "hit",
       "method_return": true,
       "patch_count": 3,
-      "duration_sec": 2.3519,
+      "duration_sec": 2.3068,
       "error": null,
       "patches": [
         {
@@ -553,7 +553,7 @@
       "status": "hit",
       "method_return": true,
       "patch_count": 1,
-      "duration_sec": 1.9475,
+      "duration_sec": 1.93,
       "error": null,
       "patches": [
         {
@@ -582,7 +582,7 @@
       "status": "hit",
       "method_return": true,
       "patch_count": 1,
-      "duration_sec": 1.8274,
+      "duration_sec": 1.8349,
       "error": null,
       "patches": [
         {
@@ -611,7 +611,7 @@
       "status": "hit",
       "method_return": true,
       "patch_count": 1,
-      "duration_sec": 1.8279,
+      "duration_sec": 1.8408,
       "error": null,
       "patches": [
         {
@@ -640,7 +640,7 @@
       "status": "hit",
       "method_return": true,
       "patch_count": 1,
-      "duration_sec": 1.8812,
+      "duration_sec": 1.8452,
       "error": null,
       "patches": [
         {
@@ -669,7 +669,7 @@
       "status": "hit",
       "method_return": true,
       "patch_count": 2,
-      "duration_sec": 1.9786,
+      "duration_sec": 1.9673,
       "error": null,
       "patches": [
         {
@@ -716,7 +716,7 @@
       "status": "hit",
       "method_return": true,
       "patch_count": 2,
-      "duration_sec": 1.9756,
+      "duration_sec": 1.9561,
       "error": null,
       "patches": [
         {
@@ -763,7 +763,7 @@
       "status": "hit",
       "method_return": true,
       "patch_count": 52,
-      "duration_sec": 1.9239,
+      "duration_sec": 1.8963,
       "error": null,
       "patches": [
         {
@@ -1710,7 +1710,7 @@
       "status": "hit",
       "method_return": true,
       "patch_count": 1,
-      "duration_sec": 1.8397,
+      "duration_sec": 1.823,
       "error": null,
       "patches": [
         {
@@ -1739,7 +1739,7 @@
       "status": "hit",
       "method_return": true,
       "patch_count": 1,
-      "duration_sec": 1.8437,
+      "duration_sec": 1.831,
       "error": null,
       "patches": [
         {
@@ -1765,12 +1765,49 @@
     },
     {
       "method": "patch_syscallmask_apply_to_proc",
-      "status": "nohit",
-      "method_return": false,
-      "patch_count": 0,
-      "duration_sec": 1.8696,
+      "status": "hit",
+      "method_return": true,
+      "patch_count": 2,
+      "duration_sec": 1.8354,
       "error": null,
-      "patches": [],
+      "patches": [
+        {
+          "foff": 37398244,
+          "foff_hex": "0x023AA6E4",
+          "va": 18446741874841151204,
+          "va_hex": "0xFFFFFE00093AE6E4",
+          "size": 4,
+          "description": "mov x0,xzr [_syscallmask_apply_to_proc low-risk]",
+          "function_start_foff": 37398240,
+          "function_start_foff_hex": "0x023AA6E0",
+          "function_start_va": 18446741874841151200,
+          "function_start_va_hex": "0xFFFFFE00093AE6E0",
+          "before_bytes_hex": "ff8300d1",
+          "after_bytes_hex": "e0031faa",
+          "before_insns": [
+            "0x023AA6E4: sub sp, sp, #0x20"
+          ],
+          "after_insns": []
+        },
+        {
+          "foff": 37398248,
+          "foff_hex": "0x023AA6E8",
+          "va": 18446741874841151208,
+          "va_hex": "0xFFFFFE00093AE6E8",
+          "size": 4,
+          "description": "retab [_syscallmask_apply_to_proc low-risk]",
+          "function_start_foff": 37398240,
+          "function_start_foff_hex": "0x023AA6E0",
+          "function_start_va": 18446741874841151200,
+          "function_start_va_hex": "0xFFFFFE00093AE6E0",
+          "before_bytes_hex": "fd7b01a9",
+          "after_bytes_hex": "ff0f5fd6",
+          "before_insns": [
+            "0x023AA6E8: stp x29, x30, [sp, #0x10]"
+          ],
+          "after_insns": []
+        }
+      ],
       "agent": "agent_7"
     },
     {
@@ -1778,7 +1815,7 @@
       "status": "hit",
       "method_return": true,
       "patch_count": 1,
-      "duration_sec": 2.5254,
+      "duration_sec": 2.4943,
       "error": null,
       "patches": [
         {
@@ -1807,7 +1844,7 @@
       "status": "hit",
       "method_return": true,
       "patch_count": 1,
-      "duration_sec": 2.6471,
+      "duration_sec": 2.6071,
       "error": null,
       "patches": [
         {
@@ -1836,7 +1873,7 @@
       "status": "hit",
       "method_return": true,
       "patch_count": 1,
-      "duration_sec": 1.8587,
+      "duration_sec": 1.8476,
       "error": null,
       "patches": [
         {
@@ -1865,7 +1902,7 @@
       "status": "hit",
       "method_return": true,
       "patch_count": 1,
-      "duration_sec": 1.8152,
+      "duration_sec": 1.8196,
       "error": null,
       "patches": [
         {
@@ -1894,7 +1931,7 @@
       "status": "hit",
       "method_return": true,
       "patch_count": 1,
-      "duration_sec": 1.8181,
+      "duration_sec": 1.8241,
       "error": null,
       "patches": [
         {

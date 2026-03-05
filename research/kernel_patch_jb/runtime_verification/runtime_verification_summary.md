@@ -1,6 +1,6 @@
 # JB Runtime Patch Verification Summary
 
-- generated_at_utc: `2026-03-05T14:44:59.935773+00:00`
+- generated_at_utc: `2026-03-05T14:55:53.029710+00:00`
 - kernel_input: `/Users/qaq/Documents/Firmwares/PCC-CloudOS-26.3-23D128/kernelcache.research.vphone600`
 - kernel_format: `IM4P`
 - base_va: `0xFFFFFE0007004000`
@@ -28,30 +28,30 @@
 
 | Method | Status | Patch Count | Duration(s) |
 |---|---:|---:|---:|
-| `patch_amfi_cdhash_in_trustcache` | `hit` | 4 | 2.0787 |
-| `patch_amfi_execve_kill_path` | `hit` | 1 | 1.8324 |
-| `patch_bsd_init_auth` | `hit` | 1 | 2.0089 |
-| `patch_convert_port_to_map` | `hit` | 1 | 1.8314 |
-| `patch_cred_label_update_execve` | `hit` | 2 | 1.8307 |
-| `patch_dounmount` | `hit` | 1 | 1.8403 |
-| `patch_hook_cred_label_update_execve` | `hit` | 2 | 1.9394 |
-| `patch_io_secure_bsd_root` | `hit` | 1 | 1.8947 |
-| `patch_kcall10` | `hit` | 3 | 2.3519 |
-| `patch_load_dylinker` | `hit` | 1 | 1.9475 |
-| `patch_mac_mount` | `hit` | 1 | 1.8274 |
-| `patch_nvram_verify_permission` | `hit` | 1 | 1.8279 |
-| `patch_post_validation_additional` | `hit` | 1 | 1.8812 |
-| `patch_proc_pidinfo` | `hit` | 2 | 1.9786 |
-| `patch_proc_security_policy` | `hit` | 2 | 1.9756 |
-| `patch_sandbox_hooks_extended` | `hit` | 52 | 1.9239 |
-| `patch_shared_region_map` | `hit` | 1 | 1.8397 |
-| `patch_spawn_validate_persona` | `hit` | 1 | 1.8437 |
-| `patch_syscallmask_apply_to_proc` | `nohit` | 0 | 1.8696 |
-| `patch_task_conversion_eval_internal` | `hit` | 1 | 2.5254 |
-| `patch_task_for_pid` | `hit` | 1 | 2.6471 |
-| `patch_thid_should_crash` | `hit` | 1 | 1.8587 |
-| `patch_vm_fault_enter_prepare` | `hit` | 1 | 1.8152 |
-| `patch_vm_map_protect` | `hit` | 1 | 1.8181 |
+| `patch_amfi_cdhash_in_trustcache` | `hit` | 4 | 2.1063 |
+| `patch_amfi_execve_kill_path` | `hit` | 1 | 1.8737 |
+| `patch_bsd_init_auth` | `hit` | 1 | 1.9794 |
+| `patch_convert_port_to_map` | `hit` | 1 | 1.8238 |
+| `patch_cred_label_update_execve` | `hit` | 2 | 1.8675 |
+| `patch_dounmount` | `hit` | 1 | 1.8348 |
+| `patch_hook_cred_label_update_execve` | `hit` | 2 | 1.8813 |
+| `patch_io_secure_bsd_root` | `hit` | 1 | 1.8405 |
+| `patch_kcall10` | `hit` | 3 | 2.3068 |
+| `patch_load_dylinker` | `hit` | 1 | 1.9300 |
+| `patch_mac_mount` | `hit` | 1 | 1.8349 |
+| `patch_nvram_verify_permission` | `hit` | 1 | 1.8408 |
+| `patch_post_validation_additional` | `hit` | 1 | 1.8452 |
+| `patch_proc_pidinfo` | `hit` | 2 | 1.9673 |
+| `patch_proc_security_policy` | `hit` | 2 | 1.9561 |
+| `patch_sandbox_hooks_extended` | `hit` | 52 | 1.8963 |
+| `patch_shared_region_map` | `hit` | 1 | 1.8230 |
+| `patch_spawn_validate_persona` | `hit` | 1 | 1.8310 |
+| `patch_syscallmask_apply_to_proc` | `hit` | 2 | 1.8354 |
+| `patch_task_conversion_eval_internal` | `hit` | 1 | 2.4943 |
+| `patch_task_for_pid` | `hit` | 1 | 2.6071 |
+| `patch_thid_should_crash` | `hit` | 1 | 1.8476 |
+| `patch_vm_fault_enter_prepare` | `hit` | 1 | 1.8196 |
+| `patch_vm_map_protect` | `hit` | 1 | 1.8241 |
 
 ## Patch Hits
 
@@ -168,6 +168,10 @@
 
 ### `patch_spawn_validate_persona`
 - `0x00FB08B0` / `0xFFFFFE0007FB48B0` / b #0x130 [_spawn_validate_persona gate] / bytes `88090836 -> 4c000014`
+
+### `patch_syscallmask_apply_to_proc`
+- `0x023AA6E4` / `0xFFFFFE00093AE6E4` / mov x0,xzr [_syscallmask_apply_to_proc low-risk] / bytes `ff8300d1 -> e0031faa`
+- `0x023AA6E8` / `0xFFFFFE00093AE6E8` / retab [_syscallmask_apply_to_proc low-risk] / bytes `fd7b01a9 -> ff0f5fd6`
 
 ### `patch_task_conversion_eval_internal`
 - `0x00B0C400` / `0xFFFFFE0007B10400` / cmp xzr,xzr [_task_conversion_eval_internal] / bytes `3f0100eb -> ff031feb`

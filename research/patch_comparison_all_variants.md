@@ -432,17 +432,23 @@ A documentation-only re-analysis pass was completed for JB patch docs using:
 
 ## JB Runtime + IDA Verification Pass (2026-03-05)
 
-- Timestamp (UTC): `2026-03-05T14:28:00.800033+00:00`
+- Timestamp (UTC): `2026-03-05T14:55:58.795709+00:00`
 - Kernel input: `/Users/qaq/Documents/Firmwares/PCC-CloudOS-26.3-23D128/kernelcache.research.vphone600`
-- Runtime status counts: `{'hit': 22, 'nohit': 2}`
+- Runtime status counts: `{'hit': 24}`
 - IDA mapping status: `ok` (IDA runtime mapping loaded.)
-- Doc patch methods not in `find_all()`: `17`
-- Unscheduled methods: `patch_bsd_init_auth`, `patch_cred_label_update_execve`, `patch_dounmount`, `patch_hook_cred_label_update_execve`, `patch_io_secure_bsd_root`, `patch_kcall10`, `patch_load_dylinker`, `patch_mac_mount`, `patch_nvram_verify_permission`, `patch_post_validation_additional`, `patch_shared_region_map`, `patch_spawn_validate_persona`, `patch_syscallmask_apply_to_proc`, `patch_task_for_pid`, `patch_thid_should_crash`, `patch_vm_fault_enter_prepare`, `patch_vm_map_protect`
-- Non-hit methods on this kernel: `patch_post_validation_additional, patch_syscallmask_apply_to_proc`
-- Recommended immediate action: keep `patch_post_validation_additional` and `patch_syscallmask_apply_to_proc` disabled until matcher refresh.
-- Recommended immediate action: treat `patch_hook_cred_label_update_execve`, `patch_kcall10`, and `patch_sandbox_hooks_extended` as high-risk, feature-gated patches.
-- Scheduler hardening in `scripts/patchers/kernel_jb.py`: safe default plan with env-gated optional/high-risk methods.
+- Call-chain mapping status: `ok` (IDA call-chain report loaded.)
+- Doc patch methods not in `find_all()`: `12`
+- Unscheduled methods: `patch_bsd_init_auth`, `patch_dounmount`, `patch_io_secure_bsd_root`, `patch_load_dylinker`, `patch_mac_mount`, `patch_nvram_verify_permission`, `patch_shared_region_map`, `patch_spawn_validate_persona`, `patch_task_for_pid`, `patch_thid_should_crash`, `patch_vm_fault_enter_prepare`, `patch_vm_map_protect`
+- Non-hit methods on this kernel: `none`
+- Low-risk optimized methods (hit): `patch_cred_label_update_execve`, `patch_hook_cred_label_update_execve`, `patch_kcall10`, `patch_post_validation_additional`, `patch_syscallmask_apply_to_proc`
+- Recommended immediate action: no no-hit methods detected in this pass.
+- Recommended immediate action: current method set is treated as low-risk under this policy snapshot.
+- Scheduler hardening in `scripts/patchers/kernel_jb.py`: low-risk default plan with env-gated optional/high-risk expansion knobs.
 - Operator entrypoints: `make jb_verify_runtime KERNEL_PATH=... WORKERS=8`, `make jb_update_runtime_docs`.
 - Artifacts: `research/kernel_patch_jb/runtime_verification/runtime_verification_report.json`
 - Artifacts: `research/kernel_patch_jb/runtime_verification/ida_runtime_patch_points.json`
+- Artifacts: `research/kernel_patch_jb/runtime_verification/ida_patch_chain_report.json`
+- Artifacts: `research/kernel_patch_jb/runtime_verification/ida_patch_chain_report.md`
+- Full `fw_patch_jb.py` artifact re-check: `verified_ok=101` / `total_expected=101`, `mismatch_count=0`.
+- Full firmware bytecheck artifact: `research/kernel_patch_jb/runtime_verification/full_fw_patch_kernel_bytecheck.json`.
 <!-- END_JB_RUNTIME_IDA_VERIFICATION_2026_03_05 -->

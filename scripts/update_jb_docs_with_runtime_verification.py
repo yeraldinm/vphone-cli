@@ -16,6 +16,8 @@ DOC_DIR = ROOT / "research" / "kernel_patch_jb"
 RUNTIME_DIR = DOC_DIR / "runtime_verification"
 RUNTIME_REPORT = RUNTIME_DIR / "runtime_verification_report.json"
 IDA_REPORT = RUNTIME_DIR / "ida_runtime_patch_points.json"
+CHAIN_REPORT = RUNTIME_DIR / "ida_patch_chain_report.json"
+BYTECHECK_REPORT = RUNTIME_DIR / "full_fw_patch_kernel_bytecheck.json"
 PATCH_COMPARISON = ROOT / "research" / "patch_comparison_all_variants.md"
 
 SECTION_TITLE = "## Runtime + IDA Verification (2026-03-05)"
@@ -25,6 +27,15 @@ SECTION_END = "<!-- END_RUNTIME_IDA_VERIFICATION_2026_03_05 -->"
 # High-risk list is driven by current scheduler policy.
 # Keep empty unless methods are explicitly re-classified as high-impact.
 HIGH_RISK_METHODS = set()
+
+# Methods explicitly reworked to low-risk forms and validated as hits.
+LOW_RISK_OPTIMIZED_METHODS = (
+    "patch_cred_label_update_execve",
+    "patch_hook_cred_label_update_execve",
+    "patch_kcall10",
+    "patch_post_validation_additional",
+    "patch_syscallmask_apply_to_proc",
+)
 
 
 def verdict_for(method: str, status: str, scheduled: bool) -> str:
@@ -67,6 +78,12 @@ def format_key_points(method_entry: dict, ida_rows: List[dict], limit: int = 6) 
     return out
 
 
+def _format_name_sample(items: List[str], limit: int = 6) -> str:
+    if not items:
+        return "none"
+    return ", ".join(f"`{name}`" for name in items[:limit])
+
+
 def upsert_section(content: str, section: str) -> str:
     if SECTION_TITLE in content and SECTION_END in content:
         start = content.index(SECTION_TITLE)
@@ -96,11 +113,50 @@ def main() -> None:
             ida_status_detail = "IDA runtime mapping file is unreadable/invalid; runtime-only evidence used."
             ida_rows = []
 
+    chain_rows: List[dict] = []
+    chain_status = "ok"
+    chain_status_detail = "IDA call-chain report loaded."
+    if not CHAIN_REPORT.exists():
+        chain_status = "missing"
+        chain_status_detail = "IDA call-chain report is missing."
+    else:
+        try:
+            parsed = json.loads(CHAIN_REPORT.read_text(encoding="utf-8"))
+            if isinstance(parsed, list):
+                chain_rows = parsed
+            else:
+                chain_status = "invalid"
+                chain_status_detail = "IDA call-chain report is not a list."
+        except Exception:
+            chain_status = "invalid"
+            chain_status_detail = "IDA call-chain report is unreadable/invalid."
+
+    bytecheck_summary = None
+    bytecheck_status = "missing"
+    bytecheck_status_detail = "Full firmware bytecheck report is missing."
+    if BYTECHECK_REPORT.exists():
+        try:
+            parsed = json.loads(BYTECHECK_REPORT.read_text(encoding="utf-8"))
+            bytecheck_summary = parsed.get("summary")
+            if isinstance(bytecheck_summary, dict):
+                bytecheck_status = "ok"
+                bytecheck_status_detail = "Full firmware bytecheck report loaded."
+            else:
+                bytecheck_status = "invalid"
+                bytecheck_status_detail = "Full firmware bytecheck report has no valid summary."
+        except Exception:
+            bytecheck_status = "invalid"
+            bytecheck_status_detail = "Full firmware bytecheck report is unreadable/invalid."
+
     methods = {m["method"]: m for m in runtime["methods"]}
     scheduled = set(runtime["scheduler_coverage"]["methods_scheduled"])
     ida_by_method: Dict[str, List[dict]] = {}
     for row in ida_rows:
         ida_by_method.setdefault(row["method"], []).append(row)
+    chain_by_method: Dict[str, List[dict]] = {}
+    for row in chain_rows:
+        for method in row.get("patch_methods", []):
+            chain_by_method.setdefault(method, []).append(row)
 
     now_utc = datetime.now(timezone.utc).isoformat()
     kernel_input = runtime["meta"]["kernel_input"]
@@ -114,6 +170,8 @@ def main() -> None:
         )
     artifacts_line_1 = "- Artifacts: `research/kernel_patch_jb/runtime_verification/runtime_verification_report.json`"
     artifacts_line_2 = "- Artifacts: `research/kernel_patch_jb/runtime_verification/ida_runtime_patch_points.json`"
+    artifacts_line_3 = "- Artifacts: `research/kernel_patch_jb/runtime_verification/ida_patch_chain_report.json`"
+    artifacts_line_4 = "- Artifacts: `research/kernel_patch_jb/runtime_verification/ida_patch_chain_report.md`"
 
     for doc in sorted(DOC_DIR.glob("patch_*.md")):
         method = doc.stem
@@ -124,6 +182,28 @@ def main() -> None:
         with_func = sum(1 for r in rows if r.get("ida_func_name"))
         no_func = len(rows) - with_func
         unique_funcs = sorted({r["ida_func_name"] for r in rows if r.get("ida_func_name")})
+        chain_entries = chain_by_method.get(method, [])
+        chain_func_nodes = len(chain_entries)
+        chain_point_count = sum(len(entry.get("patch_points", [])) for entry in chain_entries)
+        chain_func_names = sorted(
+            {entry.get("func_name", "") for entry in chain_entries if entry.get("func_name")}
+        )
+        caller_names = sorted(
+            {
+                caller.get("name", "")
+                for entry in chain_entries
+                for caller in entry.get("callers", [])
+                if caller.get("name")
+            }
+        )
+        callee_names = sorted(
+            {
+                callee.get("name", "")
+                for entry in chain_entries
+                for callee in entry.get("callees", [])
+                if callee.get("name")
+            }
+        )
         scheduled_flag = method in scheduled
         verdict = verdict_for(method, m["status"], scheduled_flag)
         recommendation = recommendation_for(method, m["status"], scheduled_flag)
@@ -142,12 +222,32 @@ def main() -> None:
             f"- IDA mapping: `{with_func}/{len(rows)}` points in recognized functions; `{no_func}` points are code-cave/data-table writes."
         )
         lines.append(f"- IDA mapping status: `{ida_status}` ({ida_status_detail})")
+        lines.append(
+            f"- Call-chain mapping status: `{chain_status}` ({chain_status_detail})"
+        )
+        lines.append(
+            f"- Call-chain validation: `{chain_func_nodes}` function nodes, `{chain_point_count}` patch-point VAs."
+        )
         if unique_funcs:
             lines.append(
                 "- IDA function sample: " + ", ".join(f"`{name}`" for name in unique_funcs[:6])
             )
+        if chain_func_names:
+            lines.append(
+                "- Chain function sample: " + _format_name_sample(chain_func_names, limit=6)
+            )
+            lines.append(
+                "- Caller sample: " + _format_name_sample(caller_names, limit=6)
+            )
+            lines.append(
+                "- Callee sample: " + _format_name_sample(callee_names, limit=6)
+            )
         lines.append(f"- Verdict: `{verdict}`")
         lines.append(f"- Recommendation: {recommendation}")
+        if method in LOW_RISK_OPTIMIZED_METHODS:
+            lines.append(
+                "- Policy note: method is in the low-risk optimized set (validated hit on this kernel)."
+            )
         if method in HIGH_RISK_METHODS:
             lines.append(
                 "- Risk note: broad policy bypass / syscall or hook redirection; regression blast radius is high."
@@ -160,6 +260,8 @@ def main() -> None:
             lines.append("- none (no dynamic hit points on this kernel)")
         lines.append(artifacts_line_1)
         lines.append(artifacts_line_2)
+        lines.append(artifacts_line_3)
+        lines.append(artifacts_line_4)
         lines.append(SECTION_END)
 
         section = "\n".join(lines)
@@ -175,6 +277,7 @@ def main() -> None:
         status_counts[item["status"]] = status_counts.get(item["status"], 0) + 1
     unscheduled = runtime["scheduler_coverage"]["doc_methods_unscheduled"]
     nohit = [m["method"] for m in runtime["methods"] if m["status"] != "hit"]
+    nohit_display = ", ".join(nohit) if nohit else "none"
 
     sum_lines = [
         summary_title,
@@ -183,17 +286,51 @@ def main() -> None:
         f"- Kernel input: `{kernel_input}`",
         f"- Runtime status counts: `{status_counts}`",
         f"- IDA mapping status: `{ida_status}` ({ida_status_detail})",
+        f"- Call-chain mapping status: `{chain_status}` ({chain_status_detail})",
         f"- Doc patch methods not in `find_all()`: `{len(unscheduled)}`",
         "- Unscheduled methods: " + ", ".join(f"`{m}`" for m in unscheduled),
-        f"- Non-hit methods on this kernel: `{', '.join(nohit)}`",
-        "- Recommended immediate action: keep `patch_post_validation_additional` and `patch_syscallmask_apply_to_proc` disabled until matcher refresh.",
-        "- Recommended immediate action: treat `patch_hook_cred_label_update_execve`, `patch_kcall10`, and `patch_sandbox_hooks_extended` as high-risk, feature-gated patches.",
-        "- Scheduler hardening in `scripts/patchers/kernel_jb.py`: safe default plan with env-gated optional/high-risk methods.",
+        f"- Non-hit methods on this kernel: `{nohit_display}`",
+        "- Low-risk optimized methods (hit): "
+        + ", ".join(f"`{m}`" for m in LOW_RISK_OPTIMIZED_METHODS),
+    ]
+    if nohit:
+        sum_lines.append(
+            "- Recommended immediate action: keep no-hit methods disabled until matcher refresh."
+        )
+    else:
+        sum_lines.append("- Recommended immediate action: no no-hit methods detected in this pass.")
+    if HIGH_RISK_METHODS:
+        sum_lines.append(
+            "- Recommended immediate action: high-risk methods remain feature-gated."
+        )
+    else:
+        sum_lines.append(
+            "- Recommended immediate action: current method set is treated as low-risk under this policy snapshot."
+        )
+    sum_lines.extend(
+        [
+        "- Scheduler hardening in `scripts/patchers/kernel_jb.py`: low-risk default plan with env-gated optional/high-risk expansion knobs.",
         "- Operator entrypoints: `make jb_verify_runtime KERNEL_PATH=... WORKERS=8`, `make jb_update_runtime_docs`.",
         artifacts_line_1,
         artifacts_line_2,
+        artifacts_line_3,
+        artifacts_line_4,
         summary_end,
-    ]
+        ]
+    )
+    if bytecheck_summary and bytecheck_status == "ok":
+        sum_lines[-1:-1] = [
+            "- Full `fw_patch_jb.py` artifact re-check: "
+            + f"`verified_ok={bytecheck_summary.get('verified_ok')}` / "
+            + f"`total_expected={bytecheck_summary.get('total_expected')}`, "
+            + f"`mismatch_count={bytecheck_summary.get('mismatch_count')}`.",
+            "- Full firmware bytecheck artifact: "
+            "`research/kernel_patch_jb/runtime_verification/full_fw_patch_kernel_bytecheck.json`.",
+        ]
+    else:
+        sum_lines[-1:-1] = [
+            f"- Full `fw_patch_jb.py` artifact re-check status: `{bytecheck_status}` ({bytecheck_status_detail})",
+        ]
     summary_block = "\n".join(sum_lines)
 
     if summary_title in comp and summary_end in comp:
