@@ -22,6 +22,11 @@ Virtual iPhone boot tool using Apple's Virtualization.framework with PCC researc
 
 For any changes applying new patches, also update research/patch_comparison_all_variants.md. Dont forget this.
 
+## Local Skills
+
+- If working on kernel analysis, symbolication lookups, or kernel patch reasoning, read `skills/kernel-analysis-vphone600/SKILL.md` first.
+- Use this skill as the default procedure for `vphone600` kernel work.
+
 ## Firmware Variants
 
 | Variant             | Boot Chain |    CFW    | Make Targets                       |
