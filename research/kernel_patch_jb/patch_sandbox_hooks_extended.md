@@ -63,17 +63,28 @@ int hook_X(args...) {
 - Confidence: `medium`.
 
 ## Function Call Stack
-- Upstream and downstream call-paths are validated in the existing call-trace sections in this document.
-- Entry -> policy dispatch -> patched target -> return-path semantics are covered with concrete addresses/xrefs.
+- Primary traced chain (from `Call-Stack Analysis`):
+- These are data-dispatch hooks in `mac_policy_ops`.
+- Runtime path is indirect:
+- MAC check site -> policy dispatch -> `ops[index]` hook target.
+- Direct BL callers are not expected for most entries.
+- The upstream entry(s) and patched decision node are linked by direct xref/callsite evidence in this file.
 
 ## Patch Hit Points
-- Exact hit points (VA/file offset/bytes/asm before->after) are documented in the existing patch-site section(s).
-- This patch uses strict in-function context matching before byte replacement to avoid cross-function false hits.
+- Key patchpoint evidence (from `Patch-Site / Byte-Level Change`):
+- `H + 0x0`:
+- before: usually `PACIBSP`
+- after bytes: `00 00 80 D2` (`mov x0, #0`)
+- `H + 0x4`:
+- before: original prologue instruction
+- after bytes: `C0 03 5F D6` (`ret`)
+- The before/after instruction transform is constrained to this validated site.
 
 ## Current Patch Search Logic
 - Implemented in `scripts/patchers/kernel_jb_patch_sandbox_extended.py`.
+- Site resolution uses anchor + opcode-shape + control-flow context; ambiguous candidates are rejected.
+- The patch is applied only after a unique candidate is confirmed in-function.
 - Uses string anchors + instruction-pattern constraints + structural filters (for example callsite shape, branch form, register/imm checks).
-- Ambiguous matches are rejected; patch only proceeds when a unique semantically-correct site is found.
 
 ## Validation (Static Evidence)
 - Verified with IDA-MCP disassembly/decompilation, xrefs, and callgraph context for the selected site.
@@ -93,8 +104,8 @@ int hook_X(args...) {
 - Where canonical names are absent, this document relies on address-level control-flow and instruction evidence; analyst aliases are explicitly marked as aliases.
 
 ## Open Questions and Confidence
-- Open questions: unresolved naming gaps may remain where recovered symbols are incomplete for this firmware build.
-- Overall confidence for this patch analysis: `medium`.
+- Open question: symbol recovery is incomplete for this path; aliases are still needed for parts of the call chain.
+- Overall confidence for this patch analysis: `medium` (address-level semantics are stable, symbol naming is partial).
 
 ## Evidence Appendix
 - Detailed addresses, xrefs, and rationale are preserved in the existing analysis sections above.

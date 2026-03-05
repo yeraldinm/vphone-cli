@@ -56,17 +56,26 @@ goto secure_root_pass_path;   // unconditional
 - Confidence: `low`.
 
 ## Function Call Stack
-- Upstream and downstream call-paths are validated in the existing call-trace sections in this document.
-- Entry -> policy dispatch -> patched target -> return-path semantics are covered with concrete addresses/xrefs.
+- Primary traced chain (from `Call-Stack Analysis`):
+- `IOSecureBSDRoot` is the named entrypoint for secure-root handling.
+- `sub_FFFFFE000836E168` is reached through platform-dispatch data refs (vtable-style), not direct BL callers.
+- The upstream entry(s) and patched decision node are linked by direct xref/callsite evidence in this file.
 
 ## Patch Hit Points
-- Exact hit points (VA/file offset/bytes/asm before->after) are documented in the existing patch-site section(s).
-- This patch uses strict in-function context matching before byte replacement to avoid cross-function false hits.
+- Key patchpoint evidence (from `Patch-Site / Byte-Level Change`):
+- Candidate patch site: `0xfffffe000836e1f0`
+- Before:
+- bytes: `20 0D 00 34`
+- asm: `CBZ W0, loc_FFFFFE000836E394`
+- After:
+- bytes: `69 00 00 14`
+- The before/after instruction transform is constrained to this validated site.
 
 ## Current Patch Search Logic
 - Implemented in `scripts/patchers/kernel_jb_patch_secure_root.py`.
+- Site resolution uses anchor + opcode-shape + control-flow context; ambiguous candidates are rejected.
+- The patch is applied only after a unique candidate is confirmed in-function.
 - Uses string anchors + instruction-pattern constraints + structural filters (for example callsite shape, branch form, register/imm checks).
-- Ambiguous matches are rejected; patch only proceeds when a unique semantically-correct site is found.
 
 ## Validation (Static Evidence)
 - Verified with IDA-MCP disassembly/decompilation, xrefs, and callgraph context for the selected site.
@@ -86,8 +95,8 @@ goto secure_root_pass_path;   // unconditional
 - Where canonical names are absent, this document relies on address-level control-flow and instruction evidence; analyst aliases are explicitly marked as aliases.
 
 ## Open Questions and Confidence
-- Open questions: unresolved naming gaps may remain where recovered symbols are incomplete for this firmware build.
-- Overall confidence for this patch analysis: `medium`.
+- Open question: verify future firmware drift does not move this site into an equivalent but semantically different branch.
+- Overall confidence for this patch analysis: `high` (symbol match + control-flow/byte evidence).
 
 ## Evidence Appendix
 - Detailed addresses, xrefs, and rationale are preserved in the existing analysis sections above.

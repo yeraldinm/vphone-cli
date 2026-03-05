@@ -101,17 +101,25 @@ Stub proc-security policy helper to success to avoid proc-info/proc-control auth
 - Confidence: `medium`.
 
 ## Function Call Stack
-- Upstream and downstream call-paths are validated in the existing call-trace sections in this document.
-- Entry -> policy dispatch -> patched target -> return-path semantics are covered with concrete addresses/xrefs.
+- Primary traced chain (from `Full static call trace (why this function is reached)`):
+- 1. Syscall table data entry points to `jb_supp_proc_info_syscall_entry_args` (`xrefs @ 0xFFFFFE00077417D8`).
+- 2. `jb_supp_proc_info_syscall_entry_args` forwards to `jb_supp_proc_info_syscall_mux`.
+- 3. Mux dispatches to proc-info family handlers; those call `jb_patched_proc_security_policy` before serving data:
+- `jb_supp_proc_info_core_switch` callsites:
+- `0xFFFFFE0008064BD4`: args `(proc, 2, flavor, 0/1)`
+- The upstream entry(s) and patched decision node are linked by direct xref/callsite evidence in this file.
 
 ## Patch Hit Points
-- Exact hit points (VA/file offset/bytes/asm before->after) are documented in the existing patch-site section(s).
-- This patch uses strict in-function context matching before byte replacement to avoid cross-function false hits.
+- Key patchpoint evidence (from `Real patch target and bytes`):
+- Target: `jb_patched_proc_security_policy` (`VA 0xFFFFFE0008067148`, file `0x1063148`, size `0x134`).
+- The before/after instruction transform is constrained to this validated site.
 
 ## Current Patch Search Logic
 - Implemented in `scripts/patchers/kernel_jb_patch_proc_security.py`.
-- Uses string anchors + instruction-pattern constraints + structural filters (for example callsite shape, branch form, register/imm checks).
-- Ambiguous matches are rejected; patch only proceeds when a unique semantically-correct site is found.
+- Site resolution uses anchor + opcode-shape + control-flow context; ambiguous candidates are rejected.
+- The patch is applied only after a unique candidate is confirmed in-function.
+- same anchor (`sub wN,wM,#1; cmp wN,#0x21`)
+- However, anchor-chain symbols `proc_info` (`0xfffffe000806d4dc`) and `proc_info_internal` (`0xfffffe000806d520`) are recovered and consistent with this document's call-path placement.
 
 ## Pseudocode (Before)
 ```c
@@ -146,8 +154,8 @@ int proc_security_policy(...) {
 - Where canonical names are absent, this document relies on address-level control-flow and instruction evidence; analyst aliases are explicitly marked as aliases.
 
 ## Open Questions and Confidence
-- Open questions: unresolved naming gaps may remain where recovered symbols are incomplete for this firmware build.
-- Overall confidence for this patch analysis: `medium`.
+- Open question: symbol recovery is incomplete for this path; aliases are still needed for parts of the call chain.
+- Overall confidence for this patch analysis: `medium` (address-level semantics are stable, symbol naming is partial).
 
 ## Evidence Appendix
 - Detailed addresses, xrefs, and rationale are preserved in the existing analysis sections above.

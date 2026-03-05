@@ -67,17 +67,29 @@ if ((flag & BIT5) == 0) {
 - Confidence: `high`.
 
 ## Function Call Stack
-- Upstream and downstream call-paths are validated in the existing call-trace sections in this document.
-- Entry -> policy dispatch -> patched target -> return-path semantics are covered with concrete addresses/xrefs.
+- Primary traced chain (from `Call-Stack Analysis`):
+- Representative static callers:
+- `vm_fault_internal` (`0xfffffe0007bb6ef0`) -> calls `vm_fault_enter_prepare`.
+- `sub_FFFFFE0007BB8294` (`0xfffffe0007bb8350`) -> calls `vm_fault_enter_prepare`.
+- This confirms B9 is in the central page-fault preparation path.
+- The upstream entry(s) and patched decision node are linked by direct xref/callsite evidence in this file.
 
 ## Patch Hit Points
-- Exact hit points (VA/file offset/bytes/asm before->after) are documented in the existing patch-site section(s).
-- This patch uses strict in-function context matching before byte replacement to avoid cross-function false hits.
+- Key patchpoint evidence (from `Patch-Site / Byte-Level Change`):
+- `0xfffffe0007bb898c`: `BL sub_FFFFFE0007C4B7DC`
+- `0xfffffe0007bb8990`: `LDRB W8, [X20,#0x2C]`
+- `0xfffffe0007bb8994`: `TBZ W8, #5, loc_FFFFFE0007BB89C4`
+- NOP the BL at `0xfffffe0007bb898c`.
+- Bytes:
+- before: `94 4B 02 94` (`BL ...`)
+- The before/after instruction transform is constrained to this validated site.
 
 ## Current Patch Search Logic
 - Implemented in `scripts/patchers/kernel_jb_patch_vm_fault.py`.
-- Uses string anchors + instruction-pattern constraints + structural filters (for example callsite shape, branch form, register/imm checks).
-- Ambiguous matches are rejected; patch only proceeds when a unique semantically-correct site is found.
+- Site resolution uses anchor + opcode-shape + control-flow context; ambiguous candidates are rejected.
+- The patch is applied only after a unique candidate is confirmed in-function.
+- Anchor string: `"vm_fault_enter_prepare"` at `0xfffffe0007048ec8`.
+- Recovered symbol, anchor strings, and strict patch fingerprint all align on the same function.
 
 ## Validation (Static Evidence)
 - Verified with IDA-MCP disassembly/decompilation, xrefs, and callgraph context for the selected site.
@@ -97,8 +109,8 @@ if ((flag & BIT5) == 0) {
 - Where canonical names are absent, this document relies on address-level control-flow and instruction evidence; analyst aliases are explicitly marked as aliases.
 
 ## Open Questions and Confidence
-- Open questions: unresolved naming gaps may remain where recovered symbols are incomplete for this firmware build.
-- Overall confidence for this patch analysis: `high`.
+- Open question: verify future firmware drift does not move this site into an equivalent but semantically different branch.
+- Overall confidence for this patch analysis: `high` (symbol match + control-flow/byte evidence).
 
 ## Evidence Appendix
 - Detailed addresses, xrefs, and rationale are preserved in the existing analysis sections above.

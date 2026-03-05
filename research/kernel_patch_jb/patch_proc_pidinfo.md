@@ -56,17 +56,28 @@ if (pid_or_flavor_guard == 0) return EINVAL;
 - Confidence: `high`.
 
 ## Function Call Stack
-- Upstream and downstream call-paths are validated in the existing call-trace sections in this document.
-- Entry -> policy dispatch -> patched target -> return-path semantics are covered with concrete addresses/xrefs.
+- Primary traced chain (from `Call-Stack Analysis`):
+- Caller into anchored proc-info internal path:
+- `sub_FFFFFE000806D520`/internal wrapper chain (`xrefs_to` includes `sub_FFFFFE000806D520` region via `0xfffffe000806d754`).
+- Both guards are in early prologue validation gates.
+- The upstream entry(s) and patched decision node are linked by direct xref/callsite evidence in this file.
 
 ## Patch Hit Points
-- Exact hit points (VA/file offset/bytes/asm before->after) are documented in the existing patch-site section(s).
-- This patch uses strict in-function context matching before byte replacement to avoid cross-function false hits.
+- Key patchpoint evidence (from `Patch-Site / Byte-Level Change`):
+- Site A `0xfffffe000806df38`:
+- before bytes: `E0 40 00 B4` (`CBZ X0, ...`)
+- after bytes:  `1F 20 03 D5` (`NOP`)
+- Site B `0xfffffe000806df40`:
+- before bytes: `34 41 00 34` (`CBZ W20, ...`)
+- after bytes:  `1F 20 03 D5` (`NOP`)
+- The before/after instruction transform is constrained to this validated site.
 
 ## Current Patch Search Logic
 - Implemented in `scripts/patchers/kernel_jb_patch_proc_pidinfo.py`.
-- Uses string anchors + instruction-pattern constraints + structural filters (for example callsite shape, branch form, register/imm checks).
-- Ambiguous matches are rejected; patch only proceeds when a unique semantically-correct site is found.
+- Site resolution uses anchor + opcode-shape + control-flow context; ambiguous candidates are rejected.
+- The patch is applied only after a unique candidate is confirmed in-function.
+- Pattern anchor candidate (switch-like prologue shape) resolved in:
+- Caller into anchored proc-info internal path:
 
 ## Validation (Static Evidence)
 - Verified with IDA-MCP disassembly/decompilation, xrefs, and callgraph context for the selected site.
@@ -86,8 +97,8 @@ if (pid_or_flavor_guard == 0) return EINVAL;
 - Where canonical names are absent, this document relies on address-level control-flow and instruction evidence; analyst aliases are explicitly marked as aliases.
 
 ## Open Questions and Confidence
-- Open questions: unresolved naming gaps may remain where recovered symbols are incomplete for this firmware build.
-- Overall confidence for this patch analysis: `medium`.
+- Open question: symbol recovery is incomplete for this path; aliases are still needed for parts of the call chain.
+- Overall confidence for this patch analysis: `medium` (address-level semantics are stable, symbol naming is partial).
 
 ## Evidence Appendix
 - Detailed addresses, xrefs, and rationale are preserved in the existing analysis sections above.

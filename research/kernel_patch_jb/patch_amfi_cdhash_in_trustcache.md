@@ -110,17 +110,26 @@ Force AMFI trustcache membership checks to succeed so non-Apple CDHashes can pas
 - Confidence: `medium`.
 
 ## Function Call Stack
-- Upstream and downstream call-paths are validated in the existing call-trace sections in this document.
-- Entry -> policy dispatch -> patched target -> return-path semantics are covered with concrete addresses/xrefs.
+- Primary traced chain (from `3) Full Call Trace (Static)`):
+- `jb_a1_patched_amfi_is_cdhash_in_trustcache` (`0x8637880`)
+- > `jb_a1_supp_txm_sel14_query_cdhash_trustcache` (`0x7FFCA08`)
+- > `sub_FFFFFE0007FFE5CC` (`TXM selector 14 path`).
+- After patch, this TXM trustcache check path is no longer reached from A1 callers.
+- Kernel MAC dispatch:
+- The upstream entry(s) and patched decision node are linked by direct xref/callsite evidence in this file.
 
 ## Patch Hit Points
-- Exact hit points (VA/file offset/bytes/asm before->after) are documented in the existing patch-site section(s).
-- This patch uses strict in-function context matching before byte replacement to avoid cross-function false hits.
+- Key patchpoint evidence (from `2) Exact Patchpoint and Semantics`):
+- `0xfffffe0008637880` -> `jb_a1_patched_amfi_is_cdhash_in_trustcache`
+- Original function behavior (before patch):
+- forwards request to `jb_a1_supp_txm_sel14_query_cdhash_trustcache` (`0xfffffe0007FFCA08`)
+- The before/after instruction transform is constrained to this validated site.
 
 ## Current Patch Search Logic
 - Implemented in `scripts/patchers/kernel_jb_patch_amfi_trustcache.py`.
+- Site resolution uses anchor + opcode-shape + control-flow context; ambiguous candidates are rejected.
+- The patch is applied only after a unique candidate is confirmed in-function.
 - Uses string anchors + instruction-pattern constraints + structural filters (for example callsite shape, branch form, register/imm checks).
-- Ambiguous matches are rejected; patch only proceeds when a unique semantically-correct site is found.
 
 ## Pseudocode (Before)
 ```c
@@ -152,8 +161,8 @@ return 1;
 - Where canonical names are absent, this document relies on address-level control-flow and instruction evidence; analyst aliases are explicitly marked as aliases.
 
 ## Open Questions and Confidence
-- Open questions: unresolved naming gaps may remain where recovered symbols are incomplete for this firmware build.
-- Overall confidence for this patch analysis: `medium`.
+- Open question: symbol recovery is incomplete for this path; aliases are still needed for parts of the call chain.
+- Overall confidence for this patch analysis: `medium` (address-level semantics are stable, symbol naming is partial).
 
 ## Evidence Appendix
 - Detailed addresses, xrefs, and rationale are preserved in the existing analysis sections above.

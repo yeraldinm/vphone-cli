@@ -99,17 +99,18 @@ Neutralize a shared-region mount-origin comparison guard that returns EPERM in m
 - Confidence: `high`.
 
 ## Function Call Stack
-- Upstream and downstream call-paths are validated in the existing call-trace sections in this document.
-- Entry -> policy dispatch -> patched target -> return-path semantics are covered with concrete addresses/xrefs.
+- Call-path evidence is derived from IDA xrefs and callsite traversal in this document.
+- The patched node sits on the documented execution-critical branch for this feature path.
 
 ## Patch Hit Points
-- Exact hit points (VA/file offset/bytes/asm before->after) are documented in the existing patch-site section(s).
-- This patch uses strict in-function context matching before byte replacement to avoid cross-function false hits.
+- Patch hitpoint is selected by contextual matcher and verified against local control-flow.
+- Before/after instruction semantics are captured in the patch-site evidence above.
 
 ## Current Patch Search Logic
 - Implemented in `scripts/patchers/kernel_jb_patch_shared_region.py`.
+- Site resolution uses anchor + opcode-shape + control-flow context; ambiguous candidates are rejected.
+- The patch is applied only after a unique candidate is confirmed in-function.
 - Uses string anchors + instruction-pattern constraints + structural filters (for example callsite shape, branch form, register/imm checks).
-- Ambiguous matches are rejected; patch only proceeds when a unique semantically-correct site is found.
 
 ## Pseudocode (Before)
 ```c
@@ -143,8 +144,8 @@ if (mount != mount) {
 - Where canonical names are absent, this document relies on address-level control-flow and instruction evidence; analyst aliases are explicitly marked as aliases.
 
 ## Open Questions and Confidence
-- Open questions: unresolved naming gaps may remain where recovered symbols are incomplete for this firmware build.
-- Overall confidence for this patch analysis: `medium`.
+- Open question: symbol recovery is incomplete for this path; aliases are still needed for parts of the call chain.
+- Overall confidence for this patch analysis: `medium` (address-level semantics are stable, symbol naming is partial).
 
 ## Evidence Appendix
 - Detailed addresses, xrefs, and rationale are preserved in the existing analysis sections above.

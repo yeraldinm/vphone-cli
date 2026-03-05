@@ -54,17 +54,30 @@ goto guarded_path;   // unconditional
 - Confidence: `high`.
 
 ## Function Call Stack
-- Upstream and downstream call-paths are validated in the existing call-trace sections in this document.
-- Entry -> policy dispatch -> patched target -> return-path semantics are covered with concrete addresses/xrefs.
+- Primary traced chain (from `Call-Stack Analysis`):
+- Representative static callers of `vm_map_protect` include:
+- `sub_FFFFFE0007AF3968`
+- `sub_FFFFFE0007B90928`
+- `sub_FFFFFE0007B9F844`
+- `sub_FFFFFE0007FD6EB0`
+- The upstream entry(s) and patched decision node are linked by direct xref/callsite evidence in this file.
 
 ## Patch Hit Points
-- Exact hit points (VA/file offset/bytes/asm before->after) are documented in the existing patch-site section(s).
-- This patch uses strict in-function context matching before byte replacement to avoid cross-function false hits.
+- Key patchpoint evidence (from `Patch-Site / Byte-Level Change`):
+- Selected guard site: `0xfffffe0007bd09a8`
+- Before:
+- bytes: `78 24 00 B7`
+- asm: `TBNZ X24, #0x20, loc_FFFFFE0007BD0E34`
+- After:
+- bytes: `23 01 00 14`
+- The before/after instruction transform is constrained to this validated site.
 
 ## Current Patch Search Logic
 - Implemented in `scripts/patchers/kernel_jb_patch_vm_protect.py`.
-- Uses string anchors + instruction-pattern constraints + structural filters (for example callsite shape, branch form, register/imm checks).
-- Ambiguous matches are rejected; patch only proceeds when a unique semantically-correct site is found.
+- Site resolution uses anchor + opcode-shape + control-flow context; ambiguous candidates are rejected.
+- The patch is applied only after a unique candidate is confirmed in-function.
+- Anchor string: `"vm_map_protect(%p,0x%llx,0x%llx) new=0x%x wired=%x @%s:%d"` at `0xfffffe0007049e44`.
+- Anchor xref: `0xfffffe0007bd0efc` in `vm_map_protect`.
 
 ## Validation (Static Evidence)
 - Verified with IDA-MCP disassembly/decompilation, xrefs, and callgraph context for the selected site.
@@ -84,8 +97,8 @@ goto guarded_path;   // unconditional
 - Where canonical names are absent, this document relies on address-level control-flow and instruction evidence; analyst aliases are explicitly marked as aliases.
 
 ## Open Questions and Confidence
-- Open questions: unresolved naming gaps may remain where recovered symbols are incomplete for this firmware build.
-- Overall confidence for this patch analysis: `medium`.
+- Open question: verify future firmware drift does not move this site into an equivalent but semantically different branch.
+- Overall confidence for this patch analysis: `high` (symbol match + control-flow/byte evidence).
 
 ## Evidence Appendix
 - Detailed addresses, xrefs, and rationale are preserved in the existing analysis sections above.

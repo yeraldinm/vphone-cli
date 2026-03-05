@@ -91,17 +91,24 @@ Neutralize AMFI's SHA256-only post-validation reject gate in vnode signature pro
 - Confidence: `medium`.
 
 ## Function Call Stack
-- Upstream and downstream call-paths are validated in the existing call-trace sections in this document.
-- Entry -> policy dispatch -> patched target -> return-path semantics are covered with concrete addresses/xrefs.
+- Primary traced chain (from `3) IDA call trace (full picture)`):
+- `jb_b5_supp_amfi_policy_init` at `0xfffffe0008640718` installs AMFI policy ops and writes callback pointer:
+- `0xfffffe0008640ac8`: store callback into `jb_b5_supp_ops_vnode_check_signature_ptr` (`0xfffffe0007851e40`).
+- `0xfffffe0008640c48`: register policy via `sub_FFFFFE00082CDDB0` (registration function).
+- Registered callback is `jb_b5_supp_vnode_check_signature` at `0xfffffe0008641924`.
+- This callback calls `jb_b5_patched_oop_jit_hash_gate` (`0xfffffe0008644564`) from 3 validation lanes:
+- The upstream entry(s) and patched decision node are linked by direct xref/callsite evidence in this file.
 
 ## Patch Hit Points
-- Exact hit points (VA/file offset/bytes/asm before->after) are documented in the existing patch-site section(s).
-- This patch uses strict in-function context matching before byte replacement to avoid cross-function false hits.
+- Patch hitpoint is selected by contextual matcher and verified against local control-flow.
+- Before/after instruction semantics are captured in the patch-site evidence above.
 
 ## Current Patch Search Logic
 - Implemented in `scripts/patchers/kernel_jb_patch_post_validation.py`.
+- Site resolution uses anchor + opcode-shape + control-flow context; ambiguous candidates are rejected.
+- The patch is applied only after a unique candidate is confirmed in-function.
+- anchor: `"AMFI: code signature validation failed"`
 - Uses string anchors + instruction-pattern constraints + structural filters (for example callsite shape, branch form, register/imm checks).
-- Ambiguous matches are rejected; patch only proceeds when a unique semantically-correct site is found.
 
 ## Pseudocode (Before)
 ```c
@@ -137,8 +144,8 @@ if (hash_type != hash_type) {
 - Where canonical names are absent, this document relies on address-level control-flow and instruction evidence; analyst aliases are explicitly marked as aliases.
 
 ## Open Questions and Confidence
-- Open questions: unresolved naming gaps may remain where recovered symbols are incomplete for this firmware build.
-- Overall confidence for this patch analysis: `medium`.
+- Open question: symbol recovery is incomplete for this path; aliases are still needed for parts of the call chain.
+- Overall confidence for this patch analysis: `medium` (address-level semantics are stable, symbol naming is partial).
 
 ## Evidence Appendix
 - Detailed addresses, xrefs, and rationale are preserved in the existing analysis sections above.

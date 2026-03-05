@@ -91,17 +91,23 @@ Clear thid_should_crash policy byte so set-exception-port gate returns success i
 - Confidence: `medium`.
 
 ## Function Call Stack
-- Upstream and downstream call-paths are validated in the existing call-trace sections in this document.
-- Entry -> policy dispatch -> patched target -> return-path semantics are covered with concrete addresses/xrefs.
+- Primary traced chain (from `Full static trace (entry points -> common gate -> patch point)`):
+- Host path:
+- `jb20_supp_mig_host_set_exception_ports` -> `jb20_supp_host_set_exception_ports_core`
+- `jb20_supp_mig_host_swap_exception_ports` -> `jb20_supp_host_swap_exception_ports_core`
+- both enter `jb20_supp_set_exception_ports_common`.
+- Task path:
+- The upstream entry(s) and patched decision node are linked by direct xref/callsite evidence in this file.
 
 ## Patch Hit Points
-- Exact hit points (VA/file offset/bytes/asm before->after) are documented in the existing patch-site section(s).
-- This patch uses strict in-function context matching before byte replacement to avoid cross-function false hits.
+- Patch hitpoint is selected by contextual matcher and verified against local control-flow.
+- Before/after instruction semantics are captured in the patch-site evidence above.
 
 ## Current Patch Search Logic
 - Implemented in `scripts/patchers/kernel_jb_patch_thid_crash.py`.
+- Site resolution uses anchor + opcode-shape + control-flow context; ambiguous candidates are rejected.
+- The patch is applied only after a unique candidate is confirmed in-function.
 - Uses string anchors + instruction-pattern constraints + structural filters (for example callsite shape, branch form, register/imm checks).
-- Ambiguous matches are rejected; patch only proceeds when a unique semantically-correct site is found.
 
 ## Pseudocode (Before)
 ```c
@@ -136,8 +142,8 @@ return 1;
 - Where canonical names are absent, this document relies on address-level control-flow and instruction evidence; analyst aliases are explicitly marked as aliases.
 
 ## Open Questions and Confidence
-- Open questions: unresolved naming gaps may remain where recovered symbols are incomplete for this firmware build.
-- Overall confidence for this patch analysis: `medium`.
+- Open question: symbol recovery is incomplete for this path; aliases are still needed for parts of the call chain.
+- Overall confidence for this patch analysis: `medium` (address-level semantics are stable, symbol naming is partial).
 
 ## Evidence Appendix
 - Detailed addresses, xrefs, and rationale are preserved in the existing analysis sections above.
