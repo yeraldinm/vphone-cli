@@ -86,3 +86,14 @@ From these two logs, the actionable breakpoint is:
 
 This is a stronger lead than "APFS patch count over-applied", and should be the first branch to validate.
 
+## Update (Control Run)
+
+New control signal from user:
+
+- Same failure reproduces with `cfw_install` (without JB extras).
+- TXM is known working in this control.
+
+Updated implication:
+
+- The prior "JB userspace difference" suspicion should be de-prioritized.
+- Current primary suspect becomes kernel delta (especially APFS/IOUC/MACF-related behavior under `mount -P 1`).
