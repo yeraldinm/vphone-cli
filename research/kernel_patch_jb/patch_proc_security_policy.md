@@ -79,6 +79,7 @@ Inference from those facts:
   - optionally require xref set to proc-info-family handlers only.
 
 ## Symbol Consistency Audit (2026-03-05)
-- Status: `mismatch`
+- Status: `partial`
 - Direct recovered symbol `proc_security_policy` is not present in current `kernel_info` JSON.
-- Existing names in this document are analyst labels tied to static path reconstruction; keep as tentative until symbol recovery improves.
+- However, anchor-chain symbols `proc_info` (`0xfffffe000806d4dc`) and `proc_info_internal` (`0xfffffe000806d520`) are recovered and consistent with this document's call-path placement.
+- Function labels in this doc remain analyst-derived for the inner policy helper layer.

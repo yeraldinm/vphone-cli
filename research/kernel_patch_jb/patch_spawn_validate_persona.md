@@ -64,6 +64,7 @@ B14 prevents that early rejection by forcing the skip branch.
 - This bypass weakens spawn persona enforcement and can allow launches that kernel policy normally rejects.
 
 ## Symbol Consistency Audit (2026-03-05)
-- Status: `mismatch`
+- Status: `partial`
 - Direct recovered symbol `spawn_validate_persona` is not present in current `kernel_info` JSON.
-- Current naming in this file is primarily analyst labeling of validated address paths.
+- Upstream policy-path symbols are recovered and consistent with the traced context (for example `mac_proc_check_launch_constraints` at `0xfffffe00082df194`, `mac_vnode_check_signature` at `0xfffffe00082e4624`, and `exec_activate_image` at `0xfffffe0007fb5474`).
+- Current naming at the exact patch function remains analyst labeling of validated address paths.

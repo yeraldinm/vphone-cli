@@ -409,7 +409,7 @@ A documentation-only re-analysis pass was completed for JB patch docs using:
 ### Findings Pattern
 - `match`: function symbol and patch-site semantics agree (e.g. `bsd_init`, `convert_port_to_map_with_flavor`, `vm_map_protect`, NVRAM verifyPermission).
 - `partial`: symbol present for major path, but helper/internal patch sites remain analyst-labeled (e.g. sandbox ops wrappers, AMFI internals).
-- `mismatch`: documented function naming and recovered symbol entrypoint differ and require follow-up reconciliation (notably some legacy notes for persona/security-policy related docs).
+- `mismatch`: documented function naming and recovered symbol entrypoint differ and require follow-up reconciliation (notably some legacy notes for policy/helper-layer naming where direct symbol recovery is still partial).
 
 ### Constraint Applied
 - This pass intentionally did **not** validate runtime patch emission behavior.
