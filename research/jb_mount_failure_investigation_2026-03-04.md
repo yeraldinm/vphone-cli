@@ -201,3 +201,15 @@ These do not prove causality yet, but they are the primary JB-only candidates af
    - then JB-2 (preboot bootstrap)
    - then JB-3 (BaseBin hooks)
    and capture first regression point.
+
+## 2026-03-05 Follow-up (Data-Protection / SEP UserClient MACF)
+
+A later failure mode moved past mount-phase and failed in `data-protection`:
+
+- `IOUC AppleSEPUserClient failed MACF ... seputil`
+- `Boot task failed: data-protection - exited due to exit(60)`
+
+This was traced to unpatched IOKit MAC policy hook range (`ops[201..210]`) in
+the sandbox extended hook set. Mitigation and patch details are documented in:
+
+- `research/data_protection_seputil_macf_investigation_2026-03-05.md`

@@ -8,8 +8,9 @@ Bulk-stub extended sandbox MAC hooks to success-return stubs (`mov x0,#0 ; ret`)
   - `mpc_name` -> `"Sandbox"`
   - `mpc_fullname` -> `"Seatbelt sandbox policy"`
   - `mpc_ops` table at `0xfffffe0007a66d20`
-- Extended indices patched: 26 total (245, 249, 250, ..., 316).
+- Extended indices patched: 36 total (`201..210`, `245`, `249`, `250`, ..., `316`).
 - Example resolved entries:
+  - idx201 -> `0xfffffe00093a654c`
   - idx245 -> `0xfffffe00093b9110`
   - idx258 -> `0xfffffe00093b68ec`
   - idx316 -> `0xfffffe00093b3b18`
@@ -54,7 +55,7 @@ int hook_X(args...) {
 - Analysis mode: static binary analysis (IDA-MCP + disassembly + recovered symbols), no runtime patch execution.
 
 ## Target Function(s) and Binary Location
-- Primary target set: extended sandbox MACF ops table hooks (20+ entries).
+- Primary target set: extended sandbox MACF ops table hooks (30+ entries).
 - Hit points are per-hook function entries rewritten to `mov x0,#0; ret`.
 
 ## Kernel Source File Location
@@ -93,6 +94,18 @@ int hook_X(args...) {
 
 ## Expected Failure/Panic if Unpatched
 - Extended sandbox callbacks continue denying file/process/system operations, breaking jailbreak userland behavior.
+- IOKit policy hooks (`ops[201..210]`) can surface as:
+  - `IOUC ... failed MACF in process ...`
+  - data-protection path failures (for example `seputil` failing to open SEP user clients).
+
+## 2026-03-05 Update (IOKit Hook Coverage)
+- Added sandbox hook coverage for `ops[201..210]` in
+  `scripts/patchers/kernel_jb_patch_sandbox_extended.py`.
+- Motivation: triage of `Boot task failed: data-protection` with
+  `IOUC AppleSEPUserClient failed MACF ... seputil` indicated unresolved IOKit MACF
+  deny path via `policy->ops + 0x648` (index `201`).
+- Note: runtime verification block below reflects the pre-extension snapshot and
+  should be re-generated after the next full verification pass.
 
 ## Risk / Side Effects
 - This patch weakens a kernel policy gate by design and can broaden behavior beyond stock security assumptions.
