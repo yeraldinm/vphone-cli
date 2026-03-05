@@ -76,3 +76,8 @@ Two groups requested were applied in IDA:
 ## Risk
 
 This weakens a kernel policy that constrains shared-cache mapping source mounts, so it broadens accepted mapping contexts and may reduce expected filesystem trust boundaries.
+
+## Symbol Consistency Audit (2026-03-05)
+- Status: `partial`
+- Recovered symbols include `_shared_region_map_and_slide` family, but not every internal setup helper name used in this doc.
+- Path-level conclusions remain based on disassembly/xref consistency.

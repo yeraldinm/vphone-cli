@@ -62,3 +62,8 @@
 ## Security impact
 - This bypass weakens MAC enforcement in mount flow and expands what mount operations can proceed.
 - It is functional for JB bring-up but should be treated as a high-impact policy bypass.
+
+## Symbol Consistency Audit (2026-03-05)
+- Status: `partial`
+- Recovered symbol `__mac_mount` exists at `0xfffffe0007cb4eec`.
+- This document traces a deeper mount-policy path and uses analyst labels for internal helpers; those names are only partially represented in recovered symbol JSON.

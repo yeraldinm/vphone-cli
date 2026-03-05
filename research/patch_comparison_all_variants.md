@@ -393,3 +393,24 @@ Validated using pristine inputs from `updates-cdn/`:
 > both enabled method set and per-binary dynamic target resolution.
 
 All patches are applied dynamically via string anchors, instruction patterns, and cross-reference analysis — no hardcoded offsets — ensuring portability across iOS versions.
+
+## 2026-03-05 Documentation Refresh (Symbol-Aware)
+
+A documentation-only re-analysis pass was completed for JB patch docs using:
+- IDA MCP control-flow/disassembly evidence
+- recovered symbols from `research/kernel_info/json/kernelcache.research.vphone600.bin.symbols.json`
+
+### Scope
+- Fully rewritten batch (13 docs):
+  - B7, B8, B10, B12, B13, B15, B18, B19
+  - A3, A4
+  - C22, C23, C24
+
+### Findings Pattern
+- `match`: function symbol and patch-site semantics agree (e.g. `bsd_init`, `convert_port_to_map_with_flavor`, `vm_map_protect`, NVRAM verifyPermission).
+- `partial`: symbol present for major path, but helper/internal patch sites remain analyst-labeled (e.g. sandbox ops wrappers, AMFI internals).
+- `mismatch`: documented function naming and recovered symbol entrypoint differ and require follow-up reconciliation (notably some legacy notes for `load_dylinker`, `vm_fault_enter_prepare`, and persona/security-policy related docs).
+
+### Constraint Applied
+- This pass intentionally did **not** validate runtime patch emission behavior.
+- Conclusions were derived from static binary analysis and symbol-consistency auditing only.

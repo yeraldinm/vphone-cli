@@ -65,3 +65,8 @@ So launchd-dylib viability depends on **combined behavior**:
   - `jb_c21_supp_amfi_init_register_policy_ops` @ `0xFFFFFE0008640718`
   - `jb_c21_supp_sandbox_hook_cred_label_update_execve` @ `0xFFFFFE00093BDB64`
   - `jb_c21_supp_sandbox_execve_context_gate` @ `0xFFFFFE00093BC054`
+
+## Symbol Consistency Audit (2026-03-05)
+- Status: `partial`
+- Recovered symbol `_hook_cred_label_update_execve` is present and consistent.
+- Many `jb_*` helper names in this file are analyst aliases and do not all appear in recovered symbol JSON.

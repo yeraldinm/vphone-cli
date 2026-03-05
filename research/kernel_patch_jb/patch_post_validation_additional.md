@@ -67,3 +67,8 @@
 - Effect: B5 specifically disables the SHA256-type reject edge while keeping surrounding OOP-JIT entitlement checks in place.
 - Risk: hash-type strictness in this lane is removed, so non-SHA256 code objects can pass this post-acceptance gate.
 - Assessment: patch is required in this JB flow because it removes a late AMFI reject condition that otherwise defeats unsigned/re-signed binary and dynamic dylib execution paths.
+
+## Symbol Consistency Audit (2026-03-05)
+- Status: `partial`
+- AMFI-related symbols are only partially recovered for this call chain.
+- Patch-point semantics in this doc are primarily instruction/path validated, not fully symbol-resolved.

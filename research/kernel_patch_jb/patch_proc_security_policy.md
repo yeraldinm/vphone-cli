@@ -77,3 +77,8 @@ Inference from those facts:
   - count BLs after switch dispatch
   - size gate excludes copyio (`0x28C`) and keeps policy target (`0x134`)
   - optionally require xref set to proc-info-family handlers only.
+
+## Symbol Consistency Audit (2026-03-05)
+- Status: `mismatch`
+- Direct recovered symbol `proc_security_policy` is not present in current `kernel_info` JSON.
+- Existing names in this document are analyst labels tied to static path reconstruction; keep as tentative until symbol recovery improves.

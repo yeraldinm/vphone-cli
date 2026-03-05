@@ -90,3 +90,8 @@ So this B9 NOP currently removes a lock-enter call in a state-bit block, not the
   - `supplement_vm_fault_fastpath_current_map`
   - `supplement_vm_fault_fastpath_current_thread_map`
   - `supplement_vm_fault_external_with_access_check`
+
+## Symbol Consistency Audit (2026-03-05)
+- Status: `mismatch`
+- Recovered symbol `vm_fault_enter_prepare` exists at `0xfffffe0007bb8818`.
+- This document's previously labeled patched function address (`0xfffffe0007bada3c`) likely refers to a related/internal fault path function and should be reconciled in a later pass.

@@ -1,47 +1,42 @@
 # C22 `patch_syscallmask_apply_to_proc`
 
-## Source code
-- File: `scripts/patchers/kernel_jb_patch_syscallmask.py`
-- Method: `KernelJBPatchSyscallmaskMixin.patch_syscallmask_apply_to_proc`
-- Current logic (after fix) is strict fail-closed:
-  1. locate candidate by symbol or `syscallmask.c` neighborhood
-  2. require legacy 4-arg prologue signature expected by this shellcode (`cbz x2`, `mov x19/x20/x21/x22`)
-  3. resolve helpers and reject panic target reuse (`_panic`) and `zalloc == filter` collisions
-  4. only patch BL site that matches resolved allocator target
-- If these checks fail, method returns `False` and emits no patch.
+## Patch Goal
+Inject a shellcode detour into legacy `_syscallmask_apply_to_proc`-shape logic to install custom syscall filter mask handling.
 
-## Expected outcome
-- Prevent wrong-function shellcode injection; only patch when target confidence is high.
+## Binary Targets (IDA + Recovered Symbols)
+- String anchors:
+  - `"syscallmask.c"` at `0xfffffe0007609236`
+  - `"sandbox.syscallmasks"` at `0xfffffe000760933c`
+- Related recovered functions in the cluster:
+  - `_profile_syscallmask_destroy` at `0xfffffe00093ae6a4`
+  - `_sandbox_syscallmask_destroy` at `0xfffffe00093ae984`
+  - `_sandbox_syscallmask_create` at `0xfffffe00093aea34`
+  - `_hook_policy_init` at `0xfffffe00093c1a54`
 
-## Target
-- Legacy `_syscallmask_apply_to_proc`-shape function only (when signature matches).
+## Call-Stack Analysis
+- Current firmware exposes syscallmask create/destroy/hook-policy flows.
+- Legacy apply-to-proc prologue shape required by C22 shellcode was not found in anchor-near candidates.
 
-## Trace call stack (IDA)
-- Previously mis-hit path (now blocked):
-  - `sub_FFFFFE00093BB92C`
-  - `sub_FFFFFE00093995B4` (profile mask underflow path, not apply function)
-  - `sub_FFFFFE000939961C`
-- Current firmware syscallmask cluster (re-traced):
-  - `sub_FFFFFE00093BBBF4` (apply builtin profile path, contains `"com.apple.sandbox.executable"` flow)
-  - `sub_FFFFFE00093BFC58` (build/allocate 4 mask slots for sandbox/profile context)
-  - `sub_FFFFFE0009399944` (per-slot allocation/validation helper)
-  - `sub_FFFFFE00093C2128` (bind/attach flow with type bucket handling)
-  - `sub_FFFFFE00093C25B4` (type-bucket lookup/create helper)
-  - cleanup chain: `sub_FFFFFE00093BFFF4` -> `sub_FFFFFE0009399894`
+## Patch-Site / Byte-Level Change
+- Required legacy signature (strict):
+  - `cbz x2` and `mov x19,x0 ; mov x20,x1 ; mov x21,x2 ; mov x22,x3` in early prologue.
+- Validation result on current image: no valid candidate.
+- Therefore expected behavior is fail-closed:
+  - no cave writes
+  - no branch redirection emitted.
 
-## IDA MCP evidence
-- Anchor string: `0xfffffe00075fcec6` (`"syscallmask.c"`)
-- Sample xrefs/function starts:
-  - `0xfffffe0009399600` -> `0xfffffe00093995b4`
-  - `0xfffffe00093adb6c` -> `0xfffffe00093ac964`
-- Additional related string: `sandbox.syscallmasks` present in IDB.
+## Pseudocode (Before)
+```c
+// current firmware path differs from legacy apply_to_proc shape
+apply_or_policy_update(...);
+```
 
-## Validation
-- On current `fw_prepare`-refreshed research kernel, legacy signature check does not pass.
-- `patch_syscallmask_apply_to_proc` now returns `False` with 0 emitted patches (fail-closed).
-- Targeted regression check: PASS (no wrong-site patch emitted).
-- Branch `patch-fix-C22` currently comments C22 out from `kernel_jb.py` execution list
-  (explicit skip while re-targeting is incomplete).
+## Pseudocode (After)
+```c
+// no patch emitted on this build (fail-closed)
+apply_or_policy_update(...);
+```
 
-## Risk
-- Patch is currently gated; jailbreak behavior that depends on C22 remains pending re-targeting.
+## Symbol Consistency
+- Recovered symbols exist for syscallmask create/destroy helpers.
+- `_syscallmask_apply_to_proc` symbol is not recovered and legacy signature does not match current binary layout.

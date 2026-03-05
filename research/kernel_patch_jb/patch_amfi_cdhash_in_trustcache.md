@@ -86,3 +86,8 @@
 - This is a global trust decision bypass for CDHash membership.
 - Any policy branch depending on "not in trustcache" no longer behaves normally.
 - Security impact is high by design: trustcache origin distinction is removed for this path.
+
+## Symbol Consistency Audit (2026-03-05)
+- Status: `partial`
+- `kernel_info` contains AMFI/trustcache symbols, but not all analysis labels used in this doc.
+- This doc uses analyst labels (`jb_*`) for readability; those labels should be treated as local reverse-engineering aliases unless explicitly present in recovered symbol JSON.

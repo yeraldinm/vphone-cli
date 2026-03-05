@@ -62,3 +62,8 @@ B14 prevents that early rejection by forcing the skip branch.
 
 ## Risk
 - This bypass weakens spawn persona enforcement and can allow launches that kernel policy normally rejects.
+
+## Symbol Consistency Audit (2026-03-05)
+- Status: `mismatch`
+- Direct recovered symbol `spawn_validate_persona` is not present in current `kernel_info` JSON.
+- Current naming in this file is primarily analyst labeling of validated address paths.

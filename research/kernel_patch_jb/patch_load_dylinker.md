@@ -76,3 +76,9 @@ Validated control flow:
 ## Risk
 
 Bypassing this check widens executable loader acceptance (non-canonical dylinker paths are no longer rejected here), so it should remain jailbreak-only.
+
+## Symbol Consistency Audit (2026-03-05)
+- Status: `mismatch`
+- Recovered symbol `load_dylinker` exists at `0xfffffe000805fe44`.
+- This document's previously labeled patch function address (`0xfffffe000805699c`) is likely a related helper path, not the exact recovered `load_dylinker` symbol entry.
+- Retargeting notes were preserved but should be treated as requiring follow-up reconciliation.

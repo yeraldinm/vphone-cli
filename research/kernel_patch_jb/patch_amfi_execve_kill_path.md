@@ -73,3 +73,8 @@ So when launchd (or its startup path) encounters unsigned / non-trustcached / en
 
 ## 7) Old failure mode (reconfirmed)
 The earlier BL/CBZ-site patching hit vnode-type assertion checks near function start (`sub_FFFFFE0007CCC40C` / `sub_FFFFFE0007CCC41C`), not the actual kill decision. That corrupts precondition logic and can panic. The shared-epilogue patch avoids that class of bug.
+
+## Symbol Consistency Audit (2026-03-05)
+- Status: `partial`
+- `_hook_cred_label_update_execve` and related execve symbols are recovered, but several AMFI callback wrapper addresses in this doc remain unlabeled in `kernel_info`.
+- Address-level control-flow evidence is still valid; symbol names are partially recovered only.

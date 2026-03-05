@@ -67,3 +67,8 @@
 ## Risk
 - This patch globally changes exception-port policy behavior, not only crash side effects.
 - It may hide intended kernel diagnostics and alter failure semantics expected by stock userspace.
+
+## Symbol Consistency Audit (2026-03-05)
+- Status: `mismatch`
+- Direct recovered symbol `thid_should_crash` is not present in current `kernel_info` JSON.
+- Sysctl-string and data-pointer analysis remain valid; function labels are currently analyst-derived.
