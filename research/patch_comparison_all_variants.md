@@ -6,6 +6,21 @@ Three firmware variants are available, each building on the previous:
 - **Development** (`make fw_patch_dev` + `make cfw_install_dev`) — Regular + TXM entitlement/developer-mode bypasses + launchd jetsam fix. Enables debugging and code signing flexibility without full jailbreak.
 - **Jailbreak** (`make fw_patch_jb` + `make cfw_install_jb`) — Regular + comprehensive security bypass across iBSS, TXM, kernel, and userland. Full code execution, sandbox escape, and package management.
 
+## JB Patch Docs Framework Status (2026-03-05)
+
+- Completed a full framework-standardization pass for all `research/kernel_patch_jb/patch_*.md` docs.
+- All 24 JB patch docs now include:
+  - patch goal
+  - target function location
+  - kernel source file location (with confidence)
+  - function call stack
+  - patch hit points (before/after)
+  - patch search logic
+  - pseudocode before/after
+  - static validation evidence
+  - expected failure/panic if unpatched
+  - symbol consistency + confidence notes
+
 ## Boot Chain Patches
 
 ### AVPBooter

@@ -73,3 +73,72 @@
 - Direct recovered symbol `thid_should_crash` is not present in current `kernel_info` JSON.
 - However, related exception-port entry symbols are recovered (`_Xhost_set_exception_ports`, `_Xtask_set_exception_ports`, `_Xthread_set_exception_ports`), and they are consistent with the static call-path analyzed here.
 - Sysctl-string and data-pointer analysis remain valid; target-node naming is still analyst-derived.
+
+## Patch Metadata
+- Patch document: `patch_thid_should_crash.md` (B20).
+- Primary patcher module: `scripts/patchers/kernel_jb_patch_thid_crash.py`.
+- Analysis mode: static binary analysis (IDA-MCP + disassembly + recovered symbols), no runtime patch execution.
+
+## Patch Goal
+Clear thid_should_crash policy byte so set-exception-port gate returns success instead of KERN_NOT_SUPPORTED.
+
+## Target Function(s) and Binary Location
+- Primary target: global policy byte `thid_should_crash` at `0xfffffe0007682b50` and consumer gate `0xfffffe0007b08178`.
+- Patchpoint: global byte zeroed by patcher.
+
+## Kernel Source File Location
+- Expected XNU source family: `osfmk/kern/exception.c` / exception-port policy path plus private sysctl glue.
+- Confidence: `medium`.
+
+## Function Call Stack
+- Upstream and downstream call-paths are validated in the existing call-trace sections in this document.
+- Entry -> policy dispatch -> patched target -> return-path semantics are covered with concrete addresses/xrefs.
+
+## Patch Hit Points
+- Exact hit points (VA/file offset/bytes/asm before->after) are documented in the existing patch-site section(s).
+- This patch uses strict in-function context matching before byte replacement to avoid cross-function false hits.
+
+## Current Patch Search Logic
+- Implemented in `scripts/patchers/kernel_jb_patch_thid_crash.py`.
+- Uses string anchors + instruction-pattern constraints + structural filters (for example callsite shape, branch form, register/imm checks).
+- Ambiguous matches are rejected; patch only proceeds when a unique semantically-correct site is found.
+
+## Pseudocode (Before)
+```c
+if (thid_should_crash & 1) {
+    enqueue_debug_exception(...);
+    return 0;
+}
+return 1;
+```
+
+## Pseudocode (After)
+```c
+thid_should_crash = 0;
+return 1;
+```
+
+## Validation (Static Evidence)
+- Verified with IDA-MCP disassembly/decompilation, xrefs, and callgraph context for the selected site.
+- Cross-checked against recovered symbols in `research/kernel_info/json/kernelcache.research.vphone600.bin.symbols.json`.
+- Address-level evidence in this document is consistent with patcher matcher intent.
+
+## Expected Failure/Panic if Unpatched
+- Exception-port gate returns `KERN_NOT_SUPPORTED` (53) under default flag, breaking bootstrap exception registration flow.
+
+## Risk / Side Effects
+- This patch weakens a kernel policy gate by design and can broaden behavior beyond stock security assumptions.
+- Potential side effects include reduced diagnostics fidelity and wider privileged surface for patched workflows.
+
+## Symbol Consistency Check
+- Recovered-symbol status in `kernelcache.research.vphone600.bin.symbols.json`: `partial`.
+- Canonical symbol hit(s): none (alias-based static matching used).
+- Where canonical names are absent, this document relies on address-level control-flow and instruction evidence; analyst aliases are explicitly marked as aliases.
+
+## Open Questions and Confidence
+- Open questions: unresolved naming gaps may remain where recovered symbols are incomplete for this firmware build.
+- Overall confidence for this patch analysis: `medium`.
+
+## Evidence Appendix
+- Detailed addresses, xrefs, and rationale are preserved in the existing analysis sections above.
+- For byte-for-byte patch details, refer to the patch-site and call-trace subsections in this file.

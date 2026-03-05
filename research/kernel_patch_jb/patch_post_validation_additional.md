@@ -72,3 +72,74 @@
 - Status: `partial`
 - AMFI-related symbols are only partially recovered for this call chain.
 - Patch-point semantics in this doc are primarily instruction/path validated, not fully symbol-resolved.
+
+## Patch Metadata
+- Patch document: `patch_post_validation_additional.md` (B5).
+- Primary patcher module: `scripts/patchers/kernel_jb_patch_post_validation.py`.
+- Analysis mode: static binary analysis (IDA-MCP + disassembly + recovered symbols), no runtime patch execution.
+
+## Patch Goal
+Neutralize AMFI's SHA256-only post-validation reject gate in vnode signature processing.
+
+## Target Function(s) and Binary Location
+- Primary target: AMFI hash-type gate helper at `0xfffffe0008644564`.
+- Patchpoint: `0xfffffe00086445ac` (`cmp w0,#2` -> `cmp w0,w0`).
+
+## Kernel Source File Location
+- Component: AMFI vnode-signature validation helper in kernel collection (private).
+- Related open-source entry context: `bsd/kern/mach_loader.c` + MAC vnode checks.
+- Confidence: `medium`.
+
+## Function Call Stack
+- Upstream and downstream call-paths are validated in the existing call-trace sections in this document.
+- Entry -> policy dispatch -> patched target -> return-path semantics are covered with concrete addresses/xrefs.
+
+## Patch Hit Points
+- Exact hit points (VA/file offset/bytes/asm before->after) are documented in the existing patch-site section(s).
+- This patch uses strict in-function context matching before byte replacement to avoid cross-function false hits.
+
+## Current Patch Search Logic
+- Implemented in `scripts/patchers/kernel_jb_patch_post_validation.py`.
+- Uses string anchors + instruction-pattern constraints + structural filters (for example callsite shape, branch form, register/imm checks).
+- Ambiguous matches are rejected; patch only proceeds when a unique semantically-correct site is found.
+
+## Pseudocode (Before)
+```c
+hash_type = get_cdhash_type(...);
+if (hash_type != 2) {
+    return 0;
+}
+```
+
+## Pseudocode (After)
+```c
+hash_type = get_cdhash_type(...);
+if (hash_type != hash_type) {
+    return 0;
+}
+```
+
+## Validation (Static Evidence)
+- Verified with IDA-MCP disassembly/decompilation, xrefs, and callgraph context for the selected site.
+- Cross-checked against recovered symbols in `research/kernel_info/json/kernelcache.research.vphone600.bin.symbols.json`.
+- Address-level evidence in this document is consistent with patcher matcher intent.
+
+## Expected Failure/Panic if Unpatched
+- AMFI hash-type gate can reject non-SHA256 cases after earlier acceptance, producing late signature-validation failures.
+
+## Risk / Side Effects
+- This patch weakens a kernel policy gate by design and can broaden behavior beyond stock security assumptions.
+- Potential side effects include reduced diagnostics fidelity and wider privileged surface for patched workflows.
+
+## Symbol Consistency Check
+- Recovered-symbol status in `kernelcache.research.vphone600.bin.symbols.json`: `partial`.
+- Canonical symbol hit(s): none (alias-based static matching used).
+- Where canonical names are absent, this document relies on address-level control-flow and instruction evidence; analyst aliases are explicitly marked as aliases.
+
+## Open Questions and Confidence
+- Open questions: unresolved naming gaps may remain where recovered symbols are incomplete for this firmware build.
+- Overall confidence for this patch analysis: `medium`.
+
+## Evidence Appendix
+- Detailed addresses, xrefs, and rationale are preserved in the existing analysis sections above.
+- For byte-for-byte patch details, refer to the patch-site and call-trace subsections in this file.

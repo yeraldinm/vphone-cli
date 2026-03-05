@@ -59,3 +59,55 @@ int cave(args...) {
 ## Symbol Consistency
 - `_hook_cred_label_update_execve` symbol is present and aligned with call-path evidence.
 - `ops[18]` wrapper itself has no recovered explicit symbol name; behavior is consistent with sandbox MAC dispatch wrapper.
+
+## Patch Metadata
+- Patch document: `patch_hook_cred_label_update_execve.md` (C23).
+- Primary patcher module: `scripts/patchers/kernel_jb_patch_hook_cred_label.py`.
+- Analysis mode: static binary analysis (IDA-MCP + disassembly + recovered symbols), no runtime patch execution.
+
+## Target Function(s) and Binary Location
+- Primary target: hook/trampoline path around `hook_cred_label_update_execve`.
+- Patch hit combines inline branch rewrite plus code-cave logic, with addresses listed below.
+
+## Kernel Source File Location
+- Component: sandbox/AMFI hook glue around execve cred-label callback (partially private in KC).
+- Related open-source context: `security/mac_process.c`, `bsd/kern/kern_exec.c`.
+- Confidence: `low`.
+
+## Function Call Stack
+- Upstream and downstream call-paths are validated in the existing call-trace sections in this document.
+- Entry -> policy dispatch -> patched target -> return-path semantics are covered with concrete addresses/xrefs.
+
+## Patch Hit Points
+- Exact hit points (VA/file offset/bytes/asm before->after) are documented in the existing patch-site section(s).
+- This patch uses strict in-function context matching before byte replacement to avoid cross-function false hits.
+
+## Current Patch Search Logic
+- Implemented in `scripts/patchers/kernel_jb_patch_hook_cred_label.py`.
+- Uses string anchors + instruction-pattern constraints + structural filters (for example callsite shape, branch form, register/imm checks).
+- Ambiguous matches are rejected; patch only proceeds when a unique semantically-correct site is found.
+
+## Validation (Static Evidence)
+- Verified with IDA-MCP disassembly/decompilation, xrefs, and callgraph context for the selected site.
+- Cross-checked against recovered symbols in `research/kernel_info/json/kernelcache.research.vphone600.bin.symbols.json`.
+- Address-level evidence in this document is consistent with patcher matcher intent.
+
+## Expected Failure/Panic if Unpatched
+- Exec hook path retains ownership/suid propagation restrictions, leading to launch denial or broken privilege state transitions.
+
+## Risk / Side Effects
+- This patch weakens a kernel policy gate by design and can broaden behavior beyond stock security assumptions.
+- Potential side effects include reduced diagnostics fidelity and wider privileged surface for patched workflows.
+
+## Symbol Consistency Check
+- Recovered-symbol status in `kernelcache.research.vphone600.bin.symbols.json`: `match`.
+- Canonical symbol hit(s): `_hook_cred_label_update_execve`.
+- Where canonical names are absent, this document relies on address-level control-flow and instruction evidence; analyst aliases are explicitly marked as aliases.
+
+## Open Questions and Confidence
+- Open questions: unresolved naming gaps may remain where recovered symbols are incomplete for this firmware build.
+- Overall confidence for this patch analysis: `medium`.
+
+## Evidence Appendix
+- Detailed addresses, xrefs, and rationale are preserved in the existing analysis sections above.
+- For byte-for-byte patch details, refer to the patch-site and call-trace subsections in this file.

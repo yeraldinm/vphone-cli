@@ -70,3 +70,73 @@ So launchd-dylib viability depends on **combined behavior**:
 - Status: `partial`
 - Recovered symbol `_hook_cred_label_update_execve` is present and consistent.
 - Many `jb_*` helper names in this file are analyst aliases and do not all appear in recovered symbol JSON.
+
+## Patch Metadata
+- Patch document: `patch_cred_label_update_execve.md` (C21).
+- Primary patcher module: `scripts/patchers/kernel_jb_patch_cred_label.py`.
+- Analysis mode: static binary analysis (IDA-MCP + disassembly + recovered symbols), no runtime patch execution.
+
+## Patch Goal
+Redirect cred-label execve handling to shellcode that coerces permissive cs_flags and returns success.
+
+## Target Function(s) and Binary Location
+- Primary target: AMFI cred-label callback body at `0xfffffe000863fc6c`.
+- Patchpoint: `0xfffffe000864011c` (`retab` redirect to injected shellcode/cave).
+
+## Kernel Source File Location
+- Component: AMFI policy callback implementation in kernel collection (private).
+- Related open-source MAC framework context: `security/mac_process.c` + exec paths in `bsd/kern/kern_exec.c`.
+- Confidence: `medium`.
+
+## Function Call Stack
+- Upstream and downstream call-paths are validated in the existing call-trace sections in this document.
+- Entry -> policy dispatch -> patched target -> return-path semantics are covered with concrete addresses/xrefs.
+
+## Patch Hit Points
+- Exact hit points (VA/file offset/bytes/asm before->after) are documented in the existing patch-site section(s).
+- This patch uses strict in-function context matching before byte replacement to avoid cross-function false hits.
+
+## Current Patch Search Logic
+- Implemented in `scripts/patchers/kernel_jb_patch_cred_label.py`.
+- Uses string anchors + instruction-pattern constraints + structural filters (for example callsite shape, branch form, register/imm checks).
+- Ambiguous matches are rejected; patch only proceeds when a unique semantically-correct site is found.
+
+## Pseudocode (Before)
+```c
+if (amfi_checks_fail || cs_flags_invalid) {
+    return 1;
+}
+return apply_default_execve_flags(...);
+```
+
+## Pseudocode (After)
+```c
+cs_flags |= 0x04000000 | 0x0000000F;
+cs_flags &= 0xFFFFC0FF;
+return 0;
+```
+
+## Validation (Static Evidence)
+- Verified with IDA-MCP disassembly/decompilation, xrefs, and callgraph context for the selected site.
+- Cross-checked against recovered symbols in `research/kernel_info/json/kernelcache.research.vphone600.bin.symbols.json`.
+- Address-level evidence in this document is consistent with patcher matcher intent.
+
+## Expected Failure/Panic if Unpatched
+- Exec policy path preserves restrictive `cs_flags` and deny returns, causing AMFI kill outcomes or later entitlement-state failures.
+
+## Risk / Side Effects
+- This patch weakens a kernel policy gate by design and can broaden behavior beyond stock security assumptions.
+- Potential side effects include reduced diagnostics fidelity and wider privileged surface for patched workflows.
+
+## Symbol Consistency Check
+- Recovered-symbol status in `kernelcache.research.vphone600.bin.symbols.json`: `partial`.
+- Canonical symbol hit(s): none (alias-based static matching used).
+- Where canonical names are absent, this document relies on address-level control-flow and instruction evidence; analyst aliases are explicitly marked as aliases.
+
+## Open Questions and Confidence
+- Open questions: unresolved naming gaps may remain where recovered symbols are incomplete for this firmware build.
+- Overall confidence for this patch analysis: `medium`.
+
+## Evidence Appendix
+- Detailed addresses, xrefs, and rationale are preserved in the existing analysis sections above.
+- For byte-for-byte patch details, refer to the patch-site and call-trace subsections in this file.

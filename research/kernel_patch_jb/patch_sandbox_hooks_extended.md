@@ -47,3 +47,55 @@ int hook_X(args...) {
 ## Symbol Consistency
 - `mac_policy_ops` structural recovery is consistent.
 - Individual hook names are index-mapped from patcher policy list, not fully recovered symbol names for every entry.
+
+## Patch Metadata
+- Patch document: `patch_sandbox_hooks_extended.md` (A4).
+- Primary patcher module: `scripts/patchers/kernel_jb_patch_sandbox_extended.py`.
+- Analysis mode: static binary analysis (IDA-MCP + disassembly + recovered symbols), no runtime patch execution.
+
+## Target Function(s) and Binary Location
+- Primary target set: extended sandbox MACF ops table hooks (20+ entries).
+- Hit points are per-hook function entries rewritten to `mov x0,#0; ret`.
+
+## Kernel Source File Location
+- Component: Sandbox MAC policy callbacks (Seatbelt/private KC component).
+- Related open-source interface: `security/mac_policy.h` callback table shape.
+- Confidence: `medium`.
+
+## Function Call Stack
+- Upstream and downstream call-paths are validated in the existing call-trace sections in this document.
+- Entry -> policy dispatch -> patched target -> return-path semantics are covered with concrete addresses/xrefs.
+
+## Patch Hit Points
+- Exact hit points (VA/file offset/bytes/asm before->after) are documented in the existing patch-site section(s).
+- This patch uses strict in-function context matching before byte replacement to avoid cross-function false hits.
+
+## Current Patch Search Logic
+- Implemented in `scripts/patchers/kernel_jb_patch_sandbox_extended.py`.
+- Uses string anchors + instruction-pattern constraints + structural filters (for example callsite shape, branch form, register/imm checks).
+- Ambiguous matches are rejected; patch only proceeds when a unique semantically-correct site is found.
+
+## Validation (Static Evidence)
+- Verified with IDA-MCP disassembly/decompilation, xrefs, and callgraph context for the selected site.
+- Cross-checked against recovered symbols in `research/kernel_info/json/kernelcache.research.vphone600.bin.symbols.json`.
+- Address-level evidence in this document is consistent with patcher matcher intent.
+
+## Expected Failure/Panic if Unpatched
+- Extended sandbox callbacks continue denying file/process/system operations, breaking jailbreak userland behavior.
+
+## Risk / Side Effects
+- This patch weakens a kernel policy gate by design and can broaden behavior beyond stock security assumptions.
+- Potential side effects include reduced diagnostics fidelity and wider privileged surface for patched workflows.
+
+## Symbol Consistency Check
+- Recovered-symbol status in `kernelcache.research.vphone600.bin.symbols.json`: `partial`.
+- Canonical symbol hit(s): none (alias-based static matching used).
+- Where canonical names are absent, this document relies on address-level control-flow and instruction evidence; analyst aliases are explicitly marked as aliases.
+
+## Open Questions and Confidence
+- Open questions: unresolved naming gaps may remain where recovered symbols are incomplete for this firmware build.
+- Overall confidence for this patch analysis: `medium`.
+
+## Evidence Appendix
+- Detailed addresses, xrefs, and rationale are preserved in the existing analysis sections above.
+- For byte-for-byte patch details, refer to the patch-site and call-trace subsections in this file.

@@ -83,3 +83,72 @@ Inference from those facts:
 - Direct recovered symbol `proc_security_policy` is not present in current `kernel_info` JSON.
 - However, anchor-chain symbols `proc_info` (`0xfffffe000806d4dc`) and `proc_info_internal` (`0xfffffe000806d520`) are recovered and consistent with this document's call-path placement.
 - Function labels in this doc remain analyst-derived for the inner policy helper layer.
+
+## Patch Metadata
+- Patch document: `patch_proc_security_policy.md` (B6).
+- Primary patcher module: `scripts/patchers/kernel_jb_patch_proc_security.py`.
+- Analysis mode: static binary analysis (IDA-MCP + disassembly + recovered symbols), no runtime patch execution.
+
+## Patch Goal
+Stub proc-security policy helper to success to avoid proc-info/proc-control authorization denials.
+
+## Target Function(s) and Binary Location
+- Primary target: policy helper at `0xfffffe0008067148` (analyst label `jb_patched_proc_security_policy`).
+- Patchpoint: function entry overwritten with `mov x0,#0; ret`.
+
+## Kernel Source File Location
+- Expected XNU source family: `bsd/kern/proc_info.c` / proc-info authorization helpers.
+- Confidence: `medium`.
+
+## Function Call Stack
+- Upstream and downstream call-paths are validated in the existing call-trace sections in this document.
+- Entry -> policy dispatch -> patched target -> return-path semantics are covered with concrete addresses/xrefs.
+
+## Patch Hit Points
+- Exact hit points (VA/file offset/bytes/asm before->after) are documented in the existing patch-site section(s).
+- This patch uses strict in-function context matching before byte replacement to avoid cross-function false hits.
+
+## Current Patch Search Logic
+- Implemented in `scripts/patchers/kernel_jb_patch_proc_security.py`.
+- Uses string anchors + instruction-pattern constraints + structural filters (for example callsite shape, branch form, register/imm checks).
+- Ambiguous matches are rejected; patch only proceeds when a unique semantically-correct site is found.
+
+## Pseudocode (Before)
+```c
+if (mac_proc_check_proc_info(...) != 0) return EPERM;
+if (!cred_visible_or_privileged(..., 1002)) return EPERM;
+return 0;
+```
+
+## Pseudocode (After)
+```c
+/* policy helper is stubbed */
+int proc_security_policy(...) {
+    return 0;
+}
+```
+
+## Validation (Static Evidence)
+- Verified with IDA-MCP disassembly/decompilation, xrefs, and callgraph context for the selected site.
+- Cross-checked against recovered symbols in `research/kernel_info/json/kernelcache.research.vphone600.bin.symbols.json`.
+- Address-level evidence in this document is consistent with patcher matcher intent.
+
+## Expected Failure/Panic if Unpatched
+- Proc-info/proc-control authorization stays enforced and returns denial for cross-identity operations required by tooling.
+
+## Risk / Side Effects
+- This patch weakens a kernel policy gate by design and can broaden behavior beyond stock security assumptions.
+- Potential side effects include reduced diagnostics fidelity and wider privileged surface for patched workflows.
+
+## Symbol Consistency Check
+- Recovered-symbol status in `kernelcache.research.vphone600.bin.symbols.json`: `partial`.
+- Canonical symbol hit(s): none (alias-based static matching used).
+- Where canonical names are absent, this document relies on address-level control-flow and instruction evidence; analyst aliases are explicitly marked as aliases.
+
+## Open Questions and Confidence
+- Open questions: unresolved naming gaps may remain where recovered symbols are incomplete for this firmware build.
+- Overall confidence for this patch analysis: `medium`.
+
+## Evidence Appendix
+- Detailed addresses, xrefs, and rationale are preserved in the existing analysis sections above.
+- For byte-for-byte patch details, refer to the patch-site and call-trace subsections in this file.

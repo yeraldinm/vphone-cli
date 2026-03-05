@@ -67,3 +67,71 @@
 - Status: `partial`
 - Recovered symbol `__mac_mount` exists at `0xfffffe0007cb4eec`.
 - This document traces a deeper mount-policy path and uses analyst labels for internal helpers; those names are only partially represented in recovered symbol JSON.
+
+## Patch Metadata
+- Patch document: `patch_mac_mount.md` (B11).
+- Primary patcher module: `scripts/patchers/kernel_jb_patch_mac_mount.py`.
+- Analysis mode: static binary analysis (IDA-MCP + disassembly + recovered symbols), no runtime patch execution.
+
+## Patch Goal
+Bypass the mount-policy deny branch in MAC mount flow so jailbreak filesystem setup can continue.
+
+## Target Function(s) and Binary Location
+- Primary target: mount gate function at `0xfffffe0007ca8e08` (`CBNZ W0` deny branch site).
+- Patchpoint: `0xfffffe0007ca8eac` (`cbnz` -> `nop`).
+
+## Kernel Source File Location
+- Expected XNU source family: `security/mac_vfs.c` / `bsd/vfs/vfs_syscalls.c` mount policy bridge.
+- Confidence: `medium`.
+
+## Function Call Stack
+- Upstream and downstream call-paths are validated in the existing call-trace sections in this document.
+- Entry -> policy dispatch -> patched target -> return-path semantics are covered with concrete addresses/xrefs.
+
+## Patch Hit Points
+- Exact hit points (VA/file offset/bytes/asm before->after) are documented in the existing patch-site section(s).
+- This patch uses strict in-function context matching before byte replacement to avoid cross-function false hits.
+
+## Current Patch Search Logic
+- Implemented in `scripts/patchers/kernel_jb_patch_mac_mount.py`.
+- Uses string anchors + instruction-pattern constraints + structural filters (for example callsite shape, branch form, register/imm checks).
+- Ambiguous matches are rejected; patch only proceeds when a unique semantically-correct site is found.
+
+## Pseudocode (Before)
+```c
+rc = mount_ctx_prepare(...);
+if (rc != 0) {
+    return 1;
+}
+```
+
+## Pseudocode (After)
+```c
+rc = mount_ctx_prepare(...);
+/* deny branch skipped */
+```
+
+## Validation (Static Evidence)
+- Verified with IDA-MCP disassembly/decompilation, xrefs, and callgraph context for the selected site.
+- Cross-checked against recovered symbols in `research/kernel_info/json/kernelcache.research.vphone600.bin.symbols.json`.
+- Address-level evidence in this document is consistent with patcher matcher intent.
+
+## Expected Failure/Panic if Unpatched
+- MAC mount precheck deny branch returns error early, causing mount pipeline failure during CFW/JB install steps.
+
+## Risk / Side Effects
+- This patch weakens a kernel policy gate by design and can broaden behavior beyond stock security assumptions.
+- Potential side effects include reduced diagnostics fidelity and wider privileged surface for patched workflows.
+
+## Symbol Consistency Check
+- Recovered-symbol status in `kernelcache.research.vphone600.bin.symbols.json`: `match`.
+- Canonical symbol hit(s): `__mac_mount`.
+- Where canonical names are absent, this document relies on address-level control-flow and instruction evidence; analyst aliases are explicitly marked as aliases.
+
+## Open Questions and Confidence
+- Open questions: unresolved naming gaps may remain where recovered symbols are incomplete for this firmware build.
+- Overall confidence for this patch analysis: `medium`.
+
+## Evidence Appendix
+- Detailed addresses, xrefs, and rationale are preserved in the existing analysis sections above.
+- For byte-for-byte patch details, refer to the patch-site and call-trace subsections in this file.

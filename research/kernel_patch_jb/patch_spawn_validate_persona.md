@@ -68,3 +68,70 @@ B14 prevents that early rejection by forcing the skip branch.
 - Direct recovered symbol `spawn_validate_persona` is not present in current `kernel_info` JSON.
 - Upstream policy-path symbols are recovered and consistent with the traced context (for example `mac_proc_check_launch_constraints` at `0xfffffe00082df194`, `mac_vnode_check_signature` at `0xfffffe00082e4624`, and `exec_activate_image` at `0xfffffe0007fb5474`).
 - Current naming at the exact patch function remains analyst labeling of validated address paths.
+
+## Patch Metadata
+- Patch document: `patch_spawn_validate_persona.md` (B14).
+- Primary patcher module: `scripts/patchers/kernel_jb_patch_spawn_persona.py`.
+- Analysis mode: static binary analysis (IDA-MCP + disassembly + recovered symbols), no runtime patch execution.
+
+## Patch Goal
+Skip persona validation branch that can abort spawn/exec pipeline before userland bootstrap.
+
+## Target Function(s) and Binary Location
+- Primary target: spawn persona gate function at `0xfffffe0007fa898c`.
+- Patchpoint: `0xfffffe0007faa94c` (`tbz` -> unconditional `b`).
+
+## Kernel Source File Location
+- Expected XNU source family: `bsd/kern/kern_exec.c` spawn/exec persona validation path.
+- Confidence: `medium`.
+
+## Function Call Stack
+- Upstream and downstream call-paths are validated in the existing call-trace sections in this document.
+- Entry -> policy dispatch -> patched target -> return-path semantics are covered with concrete addresses/xrefs.
+
+## Patch Hit Points
+- Exact hit points (VA/file offset/bytes/asm before->after) are documented in the existing patch-site section(s).
+- This patch uses strict in-function context matching before byte replacement to avoid cross-function false hits.
+
+## Current Patch Search Logic
+- Implemented in `scripts/patchers/kernel_jb_patch_spawn_persona.py`.
+- Uses string anchors + instruction-pattern constraints + structural filters (for example callsite shape, branch form, register/imm checks).
+- Ambiguous matches are rejected; patch only proceeds when a unique semantically-correct site is found.
+
+## Pseudocode (Before)
+```c
+if (persona_bit1_set) {
+    if (persona_check(...) != 0) return 1;
+}
+```
+
+## Pseudocode (After)
+```c
+/* TBZ gate bypassed */
+goto persona_check_skip;
+```
+
+## Validation (Static Evidence)
+- Verified with IDA-MCP disassembly/decompilation, xrefs, and callgraph context for the selected site.
+- Cross-checked against recovered symbols in `research/kernel_info/json/kernelcache.research.vphone600.bin.symbols.json`.
+- Address-level evidence in this document is consistent with patcher matcher intent.
+
+## Expected Failure/Panic if Unpatched
+- Persona validation branch can return error early in spawn/exec path, aborting process launch before userland hooks apply.
+
+## Risk / Side Effects
+- This patch weakens a kernel policy gate by design and can broaden behavior beyond stock security assumptions.
+- Potential side effects include reduced diagnostics fidelity and wider privileged surface for patched workflows.
+
+## Symbol Consistency Check
+- Recovered-symbol status in `kernelcache.research.vphone600.bin.symbols.json`: `partial`.
+- Canonical symbol hit(s): none (alias-based static matching used).
+- Where canonical names are absent, this document relies on address-level control-flow and instruction evidence; analyst aliases are explicitly marked as aliases.
+
+## Open Questions and Confidence
+- Open questions: unresolved naming gaps may remain where recovered symbols are incomplete for this firmware build.
+- Overall confidence for this patch analysis: `medium`.
+
+## Evidence Appendix
+- Detailed addresses, xrefs, and rationale are preserved in the existing analysis sections above.
+- For byte-for-byte patch details, refer to the patch-site and call-trace subsections in this file.
