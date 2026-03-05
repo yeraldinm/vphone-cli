@@ -106,6 +106,7 @@ This gate executes early in image loading. Without bypassing it, binaries can fa
 - Recovered-symbol status in `kernelcache.research.vphone600.bin.symbols.json`: `match`.
 - Canonical symbol hit(s): `load_dylinker`.
 - Where canonical names are absent, this document relies on address-level control-flow and instruction evidence; analyst aliases are explicitly marked as aliases.
+- IDA-MCP lookup snapshot (2026-03-05): `load_dylinker` -> `load_dylinker` at `0xfffffe000805fe44`.
 
 ## Open Questions and Confidence
 - Open question: verify future firmware drift does not move this site into an equivalent but semantically different branch.

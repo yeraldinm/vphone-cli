@@ -112,6 +112,7 @@ int cave(args...) {
 - Recovered-symbol status in `kernelcache.research.vphone600.bin.symbols.json`: `match`.
 - Canonical symbol hit(s): `_hook_cred_label_update_execve`.
 - Where canonical names are absent, this document relies on address-level control-flow and instruction evidence; analyst aliases are explicitly marked as aliases.
+- IDA-MCP lookup snapshot (2026-03-05): `_hook_cred_label_update_execve` resolved at `0xfffffe00093d0d0c` (size `0x460`).
 
 ## Open Questions and Confidence
 - Open question: verify future firmware drift does not move this site into an equivalent but semantically different branch.

@@ -152,6 +152,7 @@ if (kill_condition) {
 - Recovered-symbol status in `kernelcache.research.vphone600.bin.symbols.json`: `match`.
 - Canonical symbol hit(s): `_hook_cred_label_update_execve`.
 - Where canonical names are absent, this document relies on address-level control-flow and instruction evidence; analyst aliases are explicitly marked as aliases.
+- IDA-MCP lookup snapshot (2026-03-05): `_hook_cred_label_update_execve` is present, while the analyzed AMFI helper body at `0xfffffe000863fc6c` is currently labeled as `__ZN18AppleMobileApNonce21_saveNonceInfoInNVRAMEPKc` in this IDA state, confirming symbol-name drift at that site.
 
 ## Open Questions and Confidence
 - Open question: verify future firmware drift does not move this site into an equivalent but semantically different branch.

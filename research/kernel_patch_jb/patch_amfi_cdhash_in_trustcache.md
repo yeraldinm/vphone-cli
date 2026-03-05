@@ -159,6 +159,7 @@ return 1;
 - Recovered-symbol status in `kernelcache.research.vphone600.bin.symbols.json`: `partial`.
 - Canonical symbol hit(s): none (alias-based static matching used).
 - Where canonical names are absent, this document relies on address-level control-flow and instruction evidence; analyst aliases are explicitly marked as aliases.
+- IDA-MCP lookup snapshot (2026-03-05): analyzed body at `0xfffffe0008637880` is currently named `_ACMKernGlobalContextVerifyPolicyAndCopyRequirementEx__FFFFFE0008637840` in IDA, so function semantics are validated by control-flow/patch bytes rather than symbol text.
 
 ## Open Questions and Confidence
 - Open question: symbol recovery is incomplete for this path; aliases are still needed for parts of the call chain.

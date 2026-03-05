@@ -98,6 +98,7 @@ dst->security = src->proc_ro_security;   // second copy point
 - Recovered-symbol status in `kernelcache.research.vphone600.bin.symbols.json`: `match`.
 - Canonical symbol hit(s): `task_for_pid_trap`.
 - Where canonical names are absent, this document relies on address-level control-flow and instruction evidence; analyst aliases are explicitly marked as aliases.
+- IDA-MCP lookup snapshot (2026-03-05): querying `task_for_pid_trap` resolves to `proc_ro_ref_task` at `0xfffffe0007fd12dc`; this is treated as a naming alias/mismatch risk while address semantics stay valid.
 
 ## Open Questions and Confidence
 - Open question: verify future firmware drift does not move this site into an equivalent but semantically different branch.
